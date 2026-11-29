@@ -3,4 +3,20 @@ name = "zapp"
 version = "0.1.0"
 edition = "2024"
 
+[profile.dev]
+panic = "abort"
+[profile.release]
+panic = "abort"
+
+[[bin]]
+name = "zapp"
+path = "src/main.rs"
+test = false
+bench = false
+
+[features]
+default = ["qemu-virt"]
+qemu-virt = []
+rpi4 = []
+
 [dependencies]

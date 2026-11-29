@@ -1,0 +1,6 @@
+[build]
+target = "aarch64-unknown-none-softfloat"
+
+[target.aarch64-unknown-none-softfloat]
+rustflags = ["-C", "link-arg=-Tlink.ld"]
+runner = "qemu-system-aarch64 -M virt,gic-version=2 -cpu cortex-a72 -nographic -kernel"
