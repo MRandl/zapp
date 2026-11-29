@@ -12,11 +12,12 @@ impl Board for QemuVirt {
                 clobber_abi("C"),
             );
             core::arch::asm!("msr daifset, #0xf", options(nomem, nostack));
-        }
-        loop {
-            unsafe { core::arch::asm!("wfe", options(nomem, nostack)) };
+            loop {
+                core::arch::asm!("wfe", options(nomem, nostack));
+            }
         }
     }
 
+    const KERNEL_LOAD_ADDR: usize = 0x4008_0000;
     const UART_BASE: usize = 0x0900_0000;
 }

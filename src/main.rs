@@ -12,7 +12,10 @@ use core::{arch::global_asm, fmt::Write, panic::PanicInfo};
 
 use crate::board::Board;
 
-global_asm!(include_str!("arch/arm64/boot.s"));
+global_asm!(
+    include_str!("arch/arm64/boot.s"),
+    kernel_load_addr = const board::Current::KERNEL_LOAD_ADDR,
+);
 
 #[unsafe(no_mangle)]
 pub extern "C" fn kmain(dtb: usize) -> ! {

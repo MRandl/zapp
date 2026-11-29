@@ -1,3 +1,6 @@
+.global __kernel_load_addr
+.equ __kernel_load_addr, {kernel_load_addr}
+
 .section .text._start
 .global _start
 _start:

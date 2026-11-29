@@ -1,6 +1,6 @@
 ENTRY(_start)
 SECTIONS {
-  . = 0x40080000;
+  . = __kernel_load_addr;
   .text   : { KEEP(*(.text._start)) *(.text*) }
   .rodata : { *(.rodata*) }
   .data   : { *(.data*) }
