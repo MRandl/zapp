@@ -5,11 +5,11 @@ use crate::board::Board;
 use crate::drivers::pl011::{self, Pl011};
 use fdt::Fdt;
 
-pub struct QemuA72;
+pub struct QemuVirt;
 
 static UART_BASE: AtomicUsize = AtomicUsize::new(0);
 
-impl Board for QemuA72 {
+impl Board for QemuVirt {
     type Console = Pl011;
 
     fn init(dtb: usize) -> bool {

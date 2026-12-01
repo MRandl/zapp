@@ -13,7 +13,7 @@ Planned features / Santa's wishlist:
 ## Build and run
 Requires ```rustup>=1.29```, ```cargo>=1.100.1``` and ```qemu-system-aarch64>=10.2.2```. Probably works on a lot of earlier versions of these, but this is not tested.
 
-```make``` will build and run the kernel on an emulated QEMU Cortex A72 board.
+```make``` will build and run the kernel on QEMU's generic ```virt``` board, with a Cortex A72 CPU by default (```make QEMU_CPU=cortex-a53``` to pick another one).
 
 ```make run-rpi4``` will build and run the kernel on an emulated raspberry pi 4b.
 

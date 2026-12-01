@@ -11,12 +11,12 @@ pub trait Board {
     fn shutdown() -> !;
 }
 
-#[cfg(feature = "board-qemu-a72")]
-mod qemu_a72;
+#[cfg(feature = "board-qemu-virt")]
+mod qemu_virt;
 #[cfg(feature = "board-rpi4")]
 mod rpi4;
 
-#[cfg(feature = "board-qemu-a72")]
-pub use qemu_a72::QemuA72 as Current;
+#[cfg(feature = "board-qemu-virt")]
+pub use qemu_virt::QemuVirt as Current;
 #[cfg(feature = "board-rpi4")]
 pub use rpi4::Rpi4 as Current;
