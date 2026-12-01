@@ -17,6 +17,10 @@ const PM_RSTC_WRCFG_FULL_RESET: u32 = 0x20;
 const PM_WDOG_TICKS: u32 = 10;
 
 impl Board for Rpi4 {
+    fn init(_dtb : usize) -> bool {
+        true
+    }
+
     fn shutdown() -> ! {
         unsafe {
             core::arch::asm!("msr daifset, #0xf", options(nomem, nostack));
