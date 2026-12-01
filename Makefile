@@ -11,7 +11,9 @@ CARGO_FLAGS := $(if $(filter release,$(PROFILE)),--release)
 OBJCOPY ?= $(or $(shell command -v rust-objcopy 2>/dev/null),\
 	$(shell rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/llvm-objcopy)
 
-.PHONY: run run-qemu-a72 run-rpi4 build-qemu-a72 build-rpi4 clean
+HOST   := $(shell rustc -vV | sed -n 's/^host: //p')
+
+.PHONY: run run-qemu-a72 run-rpi4 build-qemu-a72 build-rpi4 test clean
 
 run: run-$(BOARD)
 
@@ -29,6 +31,9 @@ run-qemu-a72: build-qemu-a72
 run-rpi4: build-rpi4
 	$(QEMU) -M raspi4b -nographic -no-reboot \
 		-kernel $(OUT)/kernel8.img -dtb $(DTB) $(QEMU_ARGS)
+
+test:
+	cargo test -p fdt --target $(HOST)
 
 clean:
 	cargo clean

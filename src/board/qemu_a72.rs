@@ -3,7 +3,7 @@ use core::sync::atomic::{AtomicUsize, Ordering};
 use crate::arch::{halt_loop, psci};
 use crate::board::Board;
 use crate::drivers::pl011::{self, Pl011};
-use crate::fdt::Fdt;
+use fdt::Fdt;
 
 pub struct QemuA72;
 

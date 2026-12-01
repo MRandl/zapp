@@ -1,3 +1,5 @@
+#![cfg_attr(not(test), no_std)]
+
 const FDT_MAGIC: u32 = 0xd00d_feed;
 const HEADER_LEN: usize = 40;
 
@@ -196,5 +198,131 @@ impl<'a> Fdt<'a> {
             child_cells = parent_cells;
         }
         usize::try_from(addr).ok()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const RPI4: &[u8] = include_bytes!("../../dtb/bcm2711-rpi-4-b.dtb");
+
+    fn rpi4() -> Fdt<'static> {
+        Fdt::from_bytes(RPI4).expect("rpi4 dtb should parse")
+    }
+
+    #[test]
+    fn rejects_bad_magic() {
+        let mut blob = RPI4.to_vec();
+        blob[0] ^= 0xff;
+        assert!(Fdt::from_bytes(&blob).is_none());
+    }
+
+    #[test]
+    fn rejects_truncated_blob() {
+        assert!(Fdt::from_bytes(&RPI4[..HEADER_LEN]).is_none());
+        assert!(Fdt::from_bytes(&RPI4[..3]).is_none());
+        assert!(Fdt::from_bytes(&[]).is_none());
+    }
+
+    #[test]
+    fn rejects_incompatible_version() {
+        let mut blob = RPI4.to_vec();
+        blob[24..28].copy_from_slice(&17u32.to_be_bytes());
+        assert!(Fdt::from_bytes(&blob).is_none());
+    }
+
+    #[test]
+    fn from_addr_rejects_null_and_misaligned() {
+        assert!(unsafe { Fdt::from_addr(0) }.is_none());
+        assert!(unsafe { Fdt::from_addr(RPI4.as_ptr() as usize | 1) }.is_none());
+    }
+
+    #[test]
+    fn root_properties() {
+        let fdt = rpi4();
+        assert_eq!(fdt.property_str("/", "model"), Some("Raspberry Pi 4 Model B"));
+        assert!(fdt.is_compatible("/", "brcm,bcm2711"));
+        assert!(fdt.is_compatible("/", "raspberrypi,4-model-b"));
+        assert!(!fdt.is_compatible("/", "brcm,bcm"));
+    }
+
+    #[test]
+    fn missing_nodes_and_properties() {
+        let fdt = rpi4();
+        assert!(fdt.property("/nope", "compatible").is_none());
+        assert!(fdt.property("/soc", "nope").is_none());
+        assert!(fdt.property("/soc/serial@deadbeef", "reg").is_none());
+        assert!(!fdt.is_compatible("/nope", "arm,pl011"));
+    }
+
+    #[test]
+    fn aliases_and_stdout() {
+        let fdt = rpi4();
+        assert_eq!(fdt.alias("uart0"), Some("/soc/serial@7e201000"));
+        assert_eq!(fdt.alias("watchdog"), Some("/soc/watchdog@7e100000"));
+        assert_eq!(fdt.stdout_path(), Some("/soc/serial@7e215040"));
+    }
+
+    #[test]
+    fn compatible_lookup() {
+        let fdt = rpi4();
+        assert!(fdt.is_compatible("/soc/serial@7e201000", "arm,pl011"));
+        assert!(!fdt.is_compatible("/soc/serial@7e215040", "arm,pl011"));
+        assert!(fdt.is_compatible("/soc/watchdog@7e100000", "brcm,bcm2835-pm-wdt"));
+    }
+
+    #[test]
+    fn reg_address_translates_through_soc_ranges() {
+        let fdt = rpi4();
+        assert_eq!(fdt.reg_address("/soc/serial@7e201000", 0), Some(0xfe20_1000));
+        assert_eq!(fdt.reg_address("/soc/watchdog@7e100000", 0), Some(0xfe10_0000));
+        assert_eq!(fdt.reg_address("/soc/serial@7e215040", 0), Some(0xfe21_5040));
+    }
+
+    #[test]
+    fn reg_address_out_of_bounds_index() {
+        assert!(rpi4().reg_address("/soc/serial@7e201000", 100).is_none());
+    }
+
+    #[test]
+    fn node_matching() {
+        assert!(node_matches(b"serial@7e201000", b"serial@7e201000"));
+        assert!(node_matches(b"serial@7e201000", b"serial"));
+        assert!(!node_matches(b"serial@7e201000", b"serial@7e215040"));
+        assert!(!node_matches(b"serial", b"seria"));
+        assert!(!node_matches(b"serial0", b"serial"));
+    }
+
+    #[test]
+    fn parent_paths() {
+        assert_eq!(parent("/soc/serial@7e201000"), "/soc");
+        assert_eq!(parent("/soc/"), "");
+        assert_eq!(parent("/soc"), "");
+        assert_eq!(parent("/"), "");
+    }
+
+    #[test]
+    fn cells() {
+        assert_eq!(read_cells(&[0, 0, 0, 7], 1), Some(7));
+        assert_eq!(read_cells(&[0, 0, 0, 1, 0, 0, 0, 2], 2), Some(0x1_0000_0002));
+        assert_eq!(read_cells(&[0, 0, 0, 1], 2), None);
+        assert_eq!(read_cells(&[0; 12], 3), None);
+    }
+
+    #[test]
+    fn translate_ranges() {
+        let ranges = [
+            0x7e00_0000u32, 0x0, 0xfe00_0000, 0x0180_0000,
+            0x4000_0000, 0x0, 0xff80_0000, 0x0080_0000,
+        ]
+        .iter()
+        .flat_map(|c| c.to_be_bytes())
+        .collect::<Vec<_>>();
+        assert_eq!(translate(&ranges, 0x7e20_1000, 1, 2, 1), Some(0xfe20_1000));
+        assert_eq!(translate(&ranges, 0x4000_0010, 1, 2, 1), Some(0xff80_0010));
+        assert_eq!(translate(&ranges, 0x7f80_0000, 1, 2, 1), None);
+        assert_eq!(translate(&ranges, 0x1000, 1, 2, 1), None);
+        assert_eq!(translate(&ranges, 0, 0, 0, 0), None);
     }
 }

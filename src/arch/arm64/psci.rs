@@ -2,7 +2,7 @@
 
 use core::{arch::asm, sync::atomic::{AtomicU8, Ordering}};
 
-use crate::{fdt::Fdt};
+use fdt::Fdt;
 
 const CONDUIT_SMC: u8 = 1;
 const CONDUIT_HVC: u8 = 2;

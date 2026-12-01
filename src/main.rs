@@ -4,7 +4,6 @@
 mod arch;
 mod board;
 mod drivers;
-mod fdt;
 
 use core::{fmt::Write, panic::PanicInfo};
 

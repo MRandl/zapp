@@ -16,3 +16,7 @@ test = false
 bench = false
 
 [dependencies]
+fdt = { path = "fdt" }
+
+[workspace]
+members = ["fdt"]

@@ -4,7 +4,7 @@ use crate::arch::halt_loop;
 use crate::board::Board;
 use crate::drivers::bcm2835_pm::{self, Bcm2835Pm};
 use crate::drivers::pl011::{self, Pl011};
-use crate::fdt::Fdt;
+use fdt::Fdt;
 
 pub struct Rpi4;
 
