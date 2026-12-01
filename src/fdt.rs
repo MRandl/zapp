@@ -30,8 +30,7 @@ fn read_cstr_at_offset(buf: &[u8], off: usize) -> Option<&[u8]> {
 /// Does a node named `name` (possibly `foo@unit`) match path component `comp`?
 /// A component without a unit address matches any unit address.
 fn node_matches(name: &[u8], comp: &[u8]) -> bool {
-    name == comp
-        || (!comp.contains(&b'@') && name.split(|&b| b == b'@').next() == Some(comp))
+    name == comp || (!comp.contains(&b'@') && name.split(|&b| b == b'@').next() == Some(comp))
 }
 
 impl<'a> Fdt<'a> {
@@ -85,7 +84,7 @@ impl<'a> Fdt<'a> {
                     off = align4(off + name.len() + 1);
 
                     if depth == 0 {
-                        matched = 1; 
+                        matched = 1;
                     } else if depth == matched && !remaining.is_empty() {
                         let (comp, rest) = match remaining.iter().position(|&b| b == b'/') {
                             Some(i) => (&remaining[..i], &remaining[i + 1..]),

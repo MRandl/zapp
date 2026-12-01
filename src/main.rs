@@ -2,26 +2,25 @@
 #![no_std]
 #![no_main]
 
+mod arch;
 mod board;
 mod drivers;
-mod uart;
 mod fdt;
+mod uart;
 
 use uart::console;
 
-use core::{arch::global_asm, fmt::Write, panic::PanicInfo};
+use core::{fmt::Write, panic::PanicInfo};
 
-use crate::board::Board;
-
-global_asm!(
-    include_str!("arch/arm64/boot.s"),
-    kernel_load_addr = const board::Current::KERNEL_LOAD_ADDR,
-);
+use crate::{arch::arm64::halt_loop, board::Board};
 
 #[unsafe(no_mangle)]
 pub extern "C" fn kmain(dtb: usize) -> ! {
     if !board::Current::init(dtb) {
-        let _ = writeln!(console(), "zapp: board init failed. Is the device tree pointer reliable?");
+        let _ = writeln!(
+            console(),
+            "zapp: board init failed. Is the device tree pointer reliable?"
+        );
         board::Current::shutdown();
     }
     let _ = writeln!(console(), "zapp: read the device tree blob successfully!");
@@ -34,5 +33,5 @@ pub extern "C" fn kmain(dtb: usize) -> ! {
 #[panic_handler]
 fn panic(info: &PanicInfo) -> ! {
     let _ = writeln!(console(), "PANIC: {info}");
-    loop { core::hint::spin_loop() }
+    halt_loop()
 }

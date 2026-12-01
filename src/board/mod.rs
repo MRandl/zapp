@@ -1,5 +1,8 @@
 #[cfg(all(feature = "qemu-virt", feature = "rpi4"))]
-compile_error!("select exactly one board feature");
+compile_error!("select at most one board feature");
+
+#[cfg(not(any(feature = "qemu-virt", feature = "rpi4")))]
+compile_error!("select a board feature");
 
 mod board;
 #[cfg(feature = "qemu-virt")]

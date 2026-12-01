@@ -1,5 +1,6 @@
 use core::ptr::{read_volatile, write_volatile};
 
+use crate::arch::arm64::halt_loop;
 use crate::board::Board;
 
 pub struct Rpi4;
@@ -17,7 +18,7 @@ const PM_RSTC_WRCFG_FULL_RESET: u32 = 0x20;
 const PM_WDOG_TICKS: u32 = 10;
 
 impl Board for Rpi4 {
-    fn init(_dtb : usize) -> bool {
+    fn init(_dtb: usize) -> bool {
         true
     }
 
@@ -39,9 +40,7 @@ impl Board for Rpi4 {
             write_volatile(PM_RSTC, rstc | PM_PASSWORD | PM_RSTC_WRCFG_FULL_RESET);
         }
 
-        loop {
-            unsafe { core::arch::asm!("wfe", options(nomem, nostack)) };
-        }
+        halt_loop()
     }
 
     const KERNEL_LOAD_ADDR: usize = 0x0008_0000;
