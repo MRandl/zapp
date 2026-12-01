@@ -14,6 +14,9 @@ fn main() {
         panic!("unknown BOARD={board:?}, expected one of {BOARDS:?}");
     }
     let values = BOARDS.iter().map(|b| format!("{b:?}")).collect::<Vec<_>>();
-    println!("cargo:rustc-check-cfg=cfg(board, values({}))", values.join(", "));
+    println!(
+        "cargo:rustc-check-cfg=cfg(board, values({}))",
+        values.join(", ")
+    );
     println!("cargo:rustc-cfg=board={board:?}");
 }

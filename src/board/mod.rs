@@ -13,7 +13,6 @@ pub trait Board {
     const KERNEL_LOAD_ADDR: usize;
 }
 
-
 #[cfg(board = "qemu-a72")]
 mod qemu_a72;
 #[cfg(board = "rpi4")]

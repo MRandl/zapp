@@ -1,6 +1,9 @@
 #![allow(dead_code)]
 
-use core::{arch::asm, sync::atomic::{AtomicU8, Ordering}};
+use core::{
+    arch::asm,
+    sync::atomic::{AtomicU8, Ordering},
+};
 
 use fdt::Fdt;
 
@@ -30,7 +33,7 @@ pub fn system_off() {
             CONDUIT_HVC => {
                 asm!("hvc #0", inout("x0") PSCI_SYSTEM_OFF => _, clobber_abi("C"))
             }
-            _ => { }
+            _ => {}
         }
     }
 }

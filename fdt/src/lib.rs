@@ -48,7 +48,13 @@ fn read_cells(buf: &[u8], cells: usize) -> Option<u64> {
     }
 }
 
-fn translate(ranges: &[u8], addr: u64, child_cells: usize, parent_cells: usize, size_cells: usize) -> Option<u64> {
+fn translate(
+    ranges: &[u8],
+    addr: u64,
+    child_cells: usize,
+    parent_cells: usize,
+    size_cells: usize,
+) -> Option<u64> {
     let stride = (child_cells + parent_cells + size_cells) * 4;
     if stride == 0 {
         return None;
@@ -58,7 +64,9 @@ fn translate(ranges: &[u8], addr: u64, child_cells: usize, parent_cells: usize, 
         let parent = read_cells(&entry[child_cells * 4..], parent_cells)?;
         let size = read_cells(&entry[(child_cells + parent_cells) * 4..], size_cells)?;
         let offset = addr.checked_sub(child)?;
-        (offset < size).then(|| parent.checked_add(offset)).flatten()
+        (offset < size)
+            .then(|| parent.checked_add(offset))
+            .flatten()
     })
 }
 
@@ -167,8 +175,15 @@ impl<'a> Fdt<'a> {
     }
 
     pub fn stdout_path(&self) -> Option<&'a str> {
-        let path = self.property_str("/chosen", "stdout-path")?.split(':').next()?;
-        if path.starts_with('/') { Some(path) } else { self.alias(path) }
+        let path = self
+            .property_str("/chosen", "stdout-path")?
+            .split(':')
+            .next()?;
+        if path.starts_with('/') {
+            Some(path)
+        } else {
+            self.alias(path)
+        }
     }
 
     fn cells(&self, path: &str) -> Option<(usize, usize)> {
@@ -241,7 +256,10 @@ mod tests {
     #[test]
     fn root_properties() {
         let fdt = rpi4();
-        assert_eq!(fdt.property_str("/", "model"), Some("Raspberry Pi 4 Model B"));
+        assert_eq!(
+            fdt.property_str("/", "model"),
+            Some("Raspberry Pi 4 Model B")
+        );
         assert!(fdt.is_compatible("/", "brcm,bcm2711"));
         assert!(fdt.is_compatible("/", "raspberrypi,4-model-b"));
         assert!(!fdt.is_compatible("/", "brcm,bcm"));
@@ -275,9 +293,18 @@ mod tests {
     #[test]
     fn reg_address_translates_through_soc_ranges() {
         let fdt = rpi4();
-        assert_eq!(fdt.reg_address("/soc/serial@7e201000", 0), Some(0xfe20_1000));
-        assert_eq!(fdt.reg_address("/soc/watchdog@7e100000", 0), Some(0xfe10_0000));
-        assert_eq!(fdt.reg_address("/soc/serial@7e215040", 0), Some(0xfe21_5040));
+        assert_eq!(
+            fdt.reg_address("/soc/serial@7e201000", 0),
+            Some(0xfe20_1000)
+        );
+        assert_eq!(
+            fdt.reg_address("/soc/watchdog@7e100000", 0),
+            Some(0xfe10_0000)
+        );
+        assert_eq!(
+            fdt.reg_address("/soc/serial@7e215040", 0),
+            Some(0xfe21_5040)
+        );
     }
 
     #[test]
@@ -305,7 +332,10 @@ mod tests {
     #[test]
     fn cells() {
         assert_eq!(read_cells(&[0, 0, 0, 7], 1), Some(7));
-        assert_eq!(read_cells(&[0, 0, 0, 1, 0, 0, 0, 2], 2), Some(0x1_0000_0002));
+        assert_eq!(
+            read_cells(&[0, 0, 0, 1, 0, 0, 0, 2], 2),
+            Some(0x1_0000_0002)
+        );
         assert_eq!(read_cells(&[0, 0, 0, 1], 2), None);
         assert_eq!(read_cells(&[0; 12], 3), None);
     }
@@ -313,8 +343,14 @@ mod tests {
     #[test]
     fn translate_ranges() {
         let ranges = [
-            0x7e00_0000u32, 0x0, 0xfe00_0000, 0x0180_0000,
-            0x4000_0000, 0x0, 0xff80_0000, 0x0080_0000,
+            0x7e00_0000u32,
+            0x0,
+            0xfe00_0000,
+            0x0180_0000,
+            0x4000_0000,
+            0x0,
+            0xff80_0000,
+            0x0080_0000,
         ]
         .iter()
         .flat_map(|c| c.to_be_bytes())

@@ -18,8 +18,14 @@ pub extern "C" fn kmain(dtb: usize) -> ! {
         );
         board::Current::shutdown();
     }
-    let _ = writeln!(board::Current::console(), "zapp: read the device tree blob successfully!");
-    let _ = writeln!(board::Current::console(), "zapp: hello from EL1, we cooking so much!");
+    let _ = writeln!(
+        board::Current::console(),
+        "zapp: read the device tree blob successfully!"
+    );
+    let _ = writeln!(
+        board::Current::console(),
+        "zapp: hello from EL1, we cooking so much!"
+    );
     let _ = writeln!(board::Current::console(), "zapp: sayonara, shutting down");
 
     board::Current::shutdown();
