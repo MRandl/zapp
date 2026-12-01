@@ -4,6 +4,8 @@ const DR: usize = 0x00;
 const FR: usize = 0x18;
 const FR_TXFF: u32 = 1 << 5;
 
+pub const COMPATIBLE: &str = "arm,pl011";
+
 pub struct Pl011 {
     base: usize,
 }
@@ -24,6 +26,9 @@ impl Pl011 {
 
 impl Write for Pl011 {
     fn write_str(&mut self, s: &str) -> core::fmt::Result {
+        if self.base == 0 {
+            return Err(core::fmt::Error);
+        }
         for b in s.bytes() {
             self.write_byte(b);
         }

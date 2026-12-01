@@ -33,6 +33,33 @@ fn node_matches(name: &[u8], comp: &[u8]) -> bool {
     name == comp || (!comp.contains(&b'@') && name.split(|&b| b == b'@').next() == Some(comp))
 }
 
+fn parent(path: &str) -> &str {
+    let path = path.trim_end_matches('/');
+    path.rfind('/').map_or("", |i| &path[..i])
+}
+
+fn read_cells(buf: &[u8], cells: usize) -> Option<u64> {
+    match cells {
+        1 => big_endian_32(buf, 0).map(u64::from),
+        2 => Some(u64::from(big_endian_32(buf, 0)?) << 32 | u64::from(big_endian_32(buf, 4)?)),
+        _ => None,
+    }
+}
+
+fn translate(ranges: &[u8], addr: u64, child_cells: usize, parent_cells: usize, size_cells: usize) -> Option<u64> {
+    let stride = (child_cells + parent_cells + size_cells) * 4;
+    if stride == 0 {
+        return None;
+    }
+    ranges.chunks_exact(stride).find_map(|entry| {
+        let child = read_cells(entry, child_cells)?;
+        let parent = read_cells(&entry[child_cells * 4..], parent_cells)?;
+        let size = read_cells(&entry[(child_cells + parent_cells) * 4..], size_cells)?;
+        let offset = addr.checked_sub(child)?;
+        (offset < size).then(|| parent.checked_add(offset)).flatten()
+    })
+}
+
 impl<'a> Fdt<'a> {
     pub unsafe fn from_addr(addr: usize) -> Option<Self> {
         if addr == 0 || !addr.is_multiple_of(4) {
@@ -126,5 +153,48 @@ impl<'a> Fdt<'a> {
     pub fn property_str(&self, path: &str, prop: &str) -> Option<&'a str> {
         let value = self.property(path, prop)?.strip_suffix(&[0])?;
         core::str::from_utf8(value).ok()
+    }
+
+    pub fn is_compatible(&self, path: &str, compatible: &str) -> bool {
+        self.property(path, "compatible")
+            .is_some_and(|list| list.split(|&b| b == 0).any(|c| c == compatible.as_bytes()))
+    }
+
+    pub fn alias(&self, name: &str) -> Option<&'a str> {
+        self.property_str("/aliases", name)
+    }
+
+    pub fn stdout_path(&self) -> Option<&'a str> {
+        let path = self.property_str("/chosen", "stdout-path")?.split(':').next()?;
+        if path.starts_with('/') { Some(path) } else { self.alias(path) }
+    }
+
+    fn cells(&self, path: &str) -> Option<(usize, usize)> {
+        let read = |prop, default| match self.property(path, prop) {
+            Some(value) => big_endian_32(value, 0).map(|c| c as usize),
+            None => Some(default),
+        };
+        Some((read("#address-cells", 2)?, read("#size-cells", 1)?))
+    }
+
+    pub fn reg_address(&self, path: &str, index: usize) -> Option<usize> {
+        let reg = self.property(path, "reg")?;
+        let mut bus = parent(path);
+        let (mut child_cells, size_cells) = self.cells(bus)?;
+        let stride = (child_cells + size_cells) * 4;
+        let mut addr = read_cells(reg.get(index.checked_mul(stride)?..)?, child_cells)?;
+
+        while !bus.is_empty() {
+            let ranges = self.property(bus, "ranges")?;
+            let up = parent(bus);
+            let (parent_cells, _) = self.cells(up)?;
+            let (_, bus_size_cells) = self.cells(bus)?;
+            if !ranges.is_empty() {
+                addr = translate(ranges, addr, child_cells, parent_cells, bus_size_cells)?;
+            }
+            bus = up;
+            child_cells = parent_cells;
+        }
+        usize::try_from(addr).ok()
     }
 }

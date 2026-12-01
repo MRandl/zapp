@@ -8,7 +8,7 @@ mod fdt;
 
 use core::{fmt::Write, panic::PanicInfo};
 
-use crate::{arch::arm64::halt_loop, board::Board};
+use crate::{arch::halt_loop, board::Board};
 
 #[unsafe(no_mangle)]
 pub extern "C" fn kmain(dtb: usize) -> ! {

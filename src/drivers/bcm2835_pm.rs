@@ -10,6 +10,8 @@ const RSTC_WRCFG_MASK: u32 = 0x30;
 const RSTC_WRCFG_FULL_RESET: u32 = 0x20;
 const WDOG_TICKS: u32 = 10;
 
+pub const COMPATIBLE: &str = "brcm,bcm2835-pm-wdt";
+
 pub struct Bcm2835Pm {
     base: usize,
 }

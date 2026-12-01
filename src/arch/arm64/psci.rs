@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 use core::{arch::asm, sync::atomic::{AtomicU8, Ordering}};
 
 use crate::{fdt::Fdt};
