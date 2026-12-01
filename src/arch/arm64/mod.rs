@@ -1,3 +1,4 @@
+#[cfg(feature = "psci")]
 pub mod psci;
 
 use core::arch::{asm, global_asm};

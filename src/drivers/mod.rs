@@ -1,8 +1,4 @@
-#![allow(dead_code)]
-// drivers for specific hardware should be accessible to
-// whoever wants them, but they are often not used, as a
-// specific board only has so much hardware.
-// We therefore allow unused drivers.
-
+#[cfg(feature = "driver-bcm2835-pm")]
 pub mod bcm2835_pm;
+#[cfg(feature = "driver-pl011")]
 pub mod pl011;

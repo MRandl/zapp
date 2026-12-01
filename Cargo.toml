@@ -17,8 +17,12 @@ bench = false
 
 [features]
 default = ["board-qemu-a72"]
-board-qemu-a72 = []
-board-rpi4 = []
+board-qemu-a72 = ["psci", "driver-pl011"]
+board-rpi4 = ["driver-pl011", "driver-bcm2835-pm"]
+
+psci = []
+driver-pl011 = []
+driver-bcm2835-pm = []
 
 [dependencies]
 fdt = { path = "fdt" }
