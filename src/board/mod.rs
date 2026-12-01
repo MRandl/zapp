@@ -1,11 +1,16 @@
+use core::fmt::Write;
+
 pub trait Board {
+    type Console: Write;
+
     #[must_use]
     fn init(dtb: usize) -> bool;
+
+    fn console() -> Self::Console;
 
     fn shutdown() -> !;
 
     const KERNEL_LOAD_ADDR: usize;
-    const UART_BASE: usize;
 }
 
 
