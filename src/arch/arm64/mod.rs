@@ -1,3 +1,5 @@
+pub mod psci;
+
 use core::arch::{asm, global_asm};
 
 use crate::board::Board;
