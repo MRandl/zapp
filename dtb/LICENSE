@@ -1,0 +1,56 @@
+Third-party device tree blobs
+=============================
+
+The files in this directory are NOT part of zapp. They are redistributed
+unmodified, alongside zapp, so the kernel can be booted under QEMU's raspi4b
+machine. zapp does not include, link or derive from them (mere aggregation,
+GPL-2.0 section 2), and zapp's own license (AGPL-3.0-or-later, see ../LICENSE)
+does not cover them.
+
+bcm2711-rpi-4-b.dtb
+-------------------
+
+  Origin:   https://github.com/raspberrypi/firmware
+            commit f2491b71ed49880cc8285e41e03f81b163c6cd59 ("kernel: Bump to 6.18.59")
+            file   boot/bcm2711-rpi-4-b.dtb
+            (git blob a1379f3f12bfe4f4b2d6ce23590efe13afc4256d)
+
+  Built from: https://github.com/raspberrypi/linux
+            commit 9b488bc7a1e9b61713082f3e6c4361988d62f77b
+            (as recorded in the firmware repo's extra/git_hash)
+            file   arch/arm/boot/dts/broadcom/bcm2711-rpi-4-b.dts
+
+  License:  SPDX-License-Identifier: GPL-2.0-only
+
+            Most source files are tagged GPL-2.0; some included dt-bindings
+            headers are dual-licensed (GPL-2.0 OR MIT, GPL-2.0+ OR MIT,
+            GPL-2.0 OR BSD-2-Clause). Files without a tag fall under the Linux
+            kernel's COPYING (GPL-2.0 WITH Linux-syscall-note). Each source
+            file's own SPDX header is authoritative.
+
+  Copyright: Held by the respective Linux kernel and Raspberry Pi
+            contributors; see the copyright notices in the individual source
+            files under src/.
+
+Corresponding source
+--------------------
+
+The complete corresponding source of the .dtb (the .dts, every .dtsi and
+dt-bindings header it includes, and the kernel's license files) is in src/,
+copied unmodified from the raspberrypi/linux commit above, with the kernel's
+directory layout preserved:
+
+  src/arch/arm/boot/dts/broadcom/   device tree sources
+  src/include/dt-bindings/          headers included by them
+  src/COPYING                       the kernel's license statement
+  src/LICENSES/                     full license texts (GPL-2.0, MIT,
+                                    BSD-2-Clause, Linux-syscall-note)
+
+To rebuild (requires cpp and dtc), from src/:
+
+  cpp -nostdinc -undef -D__DTS__ -x assembler-with-cpp -I include \
+      arch/arm/boot/dts/broadcom/bcm2711-rpi-4-b.dts \
+    | dtc -@ -I dts -O dtb -o bcm2711-rpi-4-b.dtb -
+
+This software comes with ABSOLUTELY NO WARRANTY; see section 11 of the
+GPL-2.0 text in src/LICENSES/preferred/GPL-2.0.
