@@ -1,0 +1,131 @@
+const FDT_MAGIC: u32 = 0xd00d_feed;
+const HEADER_LEN: usize = 40;
+
+const FDT_BEGIN_NODE: u32 = 1;
+const FDT_END_NODE: u32 = 2;
+const FDT_PROP: u32 = 3;
+const FDT_NOP: u32 = 4;
+
+pub struct Fdt<'a> {
+    structs: &'a [u8],
+    strings: &'a [u8],
+}
+
+fn big_endian_32(buf: &[u8], off: usize) -> Option<u32> {
+    let bytes = buf.get(off..off.checked_add(4)?)?;
+    Some(u32::from_be_bytes(bytes.try_into().ok()?))
+}
+
+fn align4(n: usize) -> usize {
+    (n + 3) & !3
+}
+
+/// bytes up to (not including) the first NUL starting at `off`.
+fn read_cstr_at_offset(buf: &[u8], off: usize) -> Option<&[u8]> {
+    let rest = buf.get(off..)?;
+    let len = rest.iter().position(|&b| b == 0)?;
+    Some(&rest[..len])
+}
+
+/// Does a node named `name` (possibly `foo@unit`) match path component `comp`?
+/// A component without a unit address matches any unit address.
+fn node_matches(name: &[u8], comp: &[u8]) -> bool {
+    name == comp
+        || (!comp.contains(&b'@') && name.split(|&b| b == b'@').next() == Some(comp))
+}
+
+impl<'a> Fdt<'a> {
+    pub unsafe fn from_addr(addr: usize) -> Option<Self> {
+        if addr == 0 || addr % 4 != 0 {
+            return None;
+        }
+        let header = unsafe { core::slice::from_raw_parts(addr as *const u8, HEADER_LEN) };
+        if big_endian_32(header, 0)? != FDT_MAGIC {
+            return None;
+        }
+        let total = big_endian_32(header, 4)? as usize;
+        if total < HEADER_LEN {
+            return None;
+        }
+        let blob = unsafe { core::slice::from_raw_parts(addr as *const u8, total) };
+        Self::from_bytes(blob)
+    }
+
+    pub fn from_bytes(blob: &'a [u8]) -> Option<Self> {
+        if big_endian_32(blob, 0)? != FDT_MAGIC {
+            return None;
+        }
+        // last_comp_version: we understand the v16 structure block (v17 is compatible).
+        if big_endian_32(blob, 24)? > 16 {
+            return None;
+        }
+        let off_struct = big_endian_32(blob, 8)? as usize;
+        let off_strings = big_endian_32(blob, 12)? as usize;
+        let size_strings = big_endian_32(blob, 32)? as usize;
+        let size_struct = big_endian_32(blob, 36)? as usize;
+
+        Some(Self {
+            structs: blob.get(off_struct..off_struct.checked_add(size_struct)?)?,
+            strings: blob.get(off_strings..off_strings.checked_add(size_strings)?)?,
+        })
+    }
+
+    pub fn property(&self, path: &str, prop: &str) -> Option<&'a [u8]> {
+        let mut remaining = path.trim_start_matches('/').as_bytes();
+        let mut depth = 0usize; // nodes currently open
+        let mut matched = 0usize; // open nodes that lie on `path`
+        let mut off = 0usize;
+
+        loop {
+            let token = big_endian_32(self.structs, off)?;
+            off += 4;
+            match token {
+                FDT_BEGIN_NODE => {
+                    let name = read_cstr_at_offset(self.structs, off)?;
+                    off = align4(off + name.len() + 1);
+
+                    if depth == 0 {
+                        matched = 1; 
+                    } else if depth == matched && !remaining.is_empty() {
+                        let (comp, rest) = match remaining.iter().position(|&b| b == b'/') {
+                            Some(i) => (&remaining[..i], &remaining[i + 1..]),
+                            None => (remaining, &[][..]),
+                        };
+                        if node_matches(name, comp) {
+                            matched += 1;
+                            remaining = rest;
+                        }
+                    }
+                    depth += 1;
+                }
+                FDT_END_NODE => {
+                    if depth == matched {
+                        return None;
+                    }
+                    depth = depth.checked_sub(1)?;
+                }
+                FDT_PROP => {
+                    let len = big_endian_32(self.structs, off)? as usize;
+                    let name_off = big_endian_32(self.structs, off + 4)? as usize;
+                    let value_off = off + 8;
+                    let value = self.structs.get(value_off..value_off.checked_add(len)?)?;
+                    off = align4(value_off + len);
+
+                    if depth == matched
+                        && remaining.is_empty()
+                        && read_cstr_at_offset(self.strings, name_off)? == prop.as_bytes()
+                    {
+                        return Some(value);
+                    }
+                }
+                FDT_NOP => {}
+                _ => return None, // FDT_END or garbage
+            }
+        }
+    }
+
+    pub fn property_str(&self, path: &str, prop: &str) -> Option<&'a str> {
+        let value = self.property(path, prop)?.strip_suffix(&[0])?;
+        core::str::from_utf8(value).ok()
+    }
+}

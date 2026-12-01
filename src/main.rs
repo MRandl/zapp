@@ -5,6 +5,7 @@
 mod board;
 mod drivers;
 mod uart;
+mod fdt;
 
 use uart::console;
 
@@ -19,7 +20,14 @@ global_asm!(
 
 #[unsafe(no_mangle)]
 pub extern "C" fn kmain(dtb: usize) -> ! {
-    let _ = writeln!(console(), "zapp: hello from EL1, dtb at {dtb:#x}");
+    if !board::Current::init(dtb) {
+        let _ = writeln!(console(), "zapp: board init failed. Is the device tree pointer reliable?");
+        board::Current::shutdown();
+    }
+    let _ = writeln!(console(), "zapp: read the device tree blob successfully!");
+    let _ = writeln!(console(), "zapp: hello from EL1, we cooking so much!");
+    let _ = writeln!(console(), "zapp: sayonara, shutting down");
+
     board::Current::shutdown();
 }
 

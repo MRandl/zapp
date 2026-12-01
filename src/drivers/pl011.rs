@@ -13,6 +13,7 @@ impl Pl011 {
         Self { base }
     }
 
+    /// IMPORTANT: not thread safe.
     fn write_byte(&mut self, b: u8) {
         unsafe {
             while ptr::read_volatile((self.base + FR) as *const u32) & FR_TXFF != 0 {}
