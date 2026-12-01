@@ -35,7 +35,7 @@ fn node_matches(name: &[u8], comp: &[u8]) -> bool {
 
 impl<'a> Fdt<'a> {
     pub unsafe fn from_addr(addr: usize) -> Option<Self> {
-        if addr == 0 || addr % 4 != 0 {
+        if addr == 0 || !addr.is_multiple_of(4) {
             return None;
         }
         let header = unsafe { core::slice::from_raw_parts(addr as *const u8, HEADER_LEN) };

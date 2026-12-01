@@ -1,6 +1,6 @@
-use core::{arch::asm, fmt::Write, sync::atomic::{AtomicU8, Ordering}};
+use core::{arch::asm, sync::atomic::{AtomicU8, Ordering}};
 
-use crate::{fdt::Fdt, uart::console};
+use crate::{fdt::Fdt};
 
 const CONDUIT_SMC: u8 = 1;
 const CONDUIT_HVC: u8 = 2;
@@ -28,13 +28,7 @@ pub fn system_off() {
             CONDUIT_HVC => {
                 asm!("hvc #0", inout("x0") PSCI_SYSTEM_OFF => _, clobber_abi("C"))
             }
-            _ => {
-                let _ = writeln!(
-                    console(),
-                    "zapp: PSCI method unknown! probably problematic."
-                );
-            }
+            _ => { }
         }
     }
-    
 }
