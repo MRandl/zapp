@@ -15,6 +15,11 @@ path = "src/main.rs"
 test = false
 bench = false
 
+[features]
+default = ["board-qemu-a72"]
+board-qemu-a72 = []
+board-rpi4 = []
+
 [dependencies]
 fdt = { path = "fdt" }
 
