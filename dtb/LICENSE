@@ -54,3 +54,5 @@ To rebuild (requires cpp and dtc), from src/:
 
 This software comes with ABSOLUTELY NO WARRANTY; see section 11 of the
 GPL-2.0 text in src/LICENSES/preferred/GPL-2.0.
+
+This LICENSE file is written in best effort and in good faith, but may contain mistakes. Code provided in this LICENSE file should be considered with precaution. Please report errors on the Zapp repository.
