@@ -11,11 +11,8 @@ use crate::{arch::halt_loop, board::Board};
 
 #[unsafe(no_mangle)]
 pub extern "C" fn kmain(dtb: usize) -> ! {
-    if !board::Current::init(dtb) {
-        let _ = writeln!(
-            board::Current::console(),
-            "zapp: board init failed. Is the device tree pointer reliable?"
-        );
+    if let Err(err) = board::Current::init(dtb) {
+        let _ = writeln!(board::Current::console(), "zapp: board init failed: {err}");
         board::Current::shutdown();
     }
     let _ = writeln!(

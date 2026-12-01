@@ -1,12 +1,13 @@
 use core::sync::atomic::{AtomicUsize, Ordering};
 
 use crate::arch::halt_loop;
-use crate::board::Board;
+use crate::board::{Board, InitError, expect_machine, find_device, load_fdt};
 use crate::drivers::bcm2835_pm::{self, Bcm2835Pm};
 use crate::drivers::pl011::{self, Pl011};
-use fdt::Fdt;
 
 pub struct Rpi4;
+
+const MACHINE: &str = "brcm,bcm2711";
 
 static UART_BASE: AtomicUsize = AtomicUsize::new(0);
 static PM_BASE: AtomicUsize = AtomicUsize::new(0);
@@ -14,30 +15,20 @@ static PM_BASE: AtomicUsize = AtomicUsize::new(0);
 impl Board for Rpi4 {
     type Console = Pl011;
 
-    fn init(dtb: usize) -> bool {
-        let Some(fdt) = (unsafe { Fdt::from_addr(dtb) }) else {
-            return false;
-        };
-        let Some(uart) = [fdt.stdout_path(), fdt.alias("uart0")]
-            .into_iter()
-            .flatten()
-            .find(|path| fdt.is_compatible(path, pl011::COMPATIBLE))
-            .and_then(|path| fdt.reg_address(path, 0))
-        else {
-            return false;
-        };
+    fn init(dtb: usize) -> Result<(), InitError> {
+        let fdt = load_fdt(dtb)?;
+
+        let uart = find_device(
+            &fdt,
+            [fdt.stdout_path(), fdt.alias("uart0")],
+            pl011::COMPATIBLE,
+        )?;
         UART_BASE.store(uart, Ordering::Relaxed);
 
-        let Some(pm) = fdt
-            .alias("watchdog")
-            .filter(|path| fdt.is_compatible(path, bcm2835_pm::COMPATIBLE))
-            .and_then(|path| fdt.reg_address(path, 0))
-        else {
-            return false;
-        };
+        let pm = find_device(&fdt, [fdt.alias("watchdog")], bcm2835_pm::COMPATIBLE)?;
         PM_BASE.store(pm, Ordering::Relaxed);
 
-        fdt.is_compatible("/", "brcm,bcm2711")
+        expect_machine(&fdt, MACHINE)
     }
 
     fn console() -> Pl011 {
