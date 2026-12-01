@@ -9,8 +9,6 @@ pub trait Board {
     fn console() -> Self::Console;
 
     fn shutdown() -> !;
-
-    const KERNEL_LOAD_ADDR: usize;
 }
 
 #[cfg(board = "qemu-a72")]

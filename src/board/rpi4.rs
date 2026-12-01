@@ -53,6 +53,4 @@ impl Board for Rpi4 {
         }
         halt_loop()
     }
-
-    const KERNEL_LOAD_ADDR: usize = 0x0008_0000;
 }

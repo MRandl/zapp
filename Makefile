@@ -19,6 +19,7 @@ run: run-$(BOARD)
 
 build-qemu-a72:
 	BOARD=qemu-a72 cargo build $(CARGO_FLAGS)
+	$(OBJCOPY) -O binary $(OUT)/zapp $(OUT)/zapp.img
 
 build-rpi4:
 	BOARD=rpi4 cargo build $(CARGO_FLAGS)
@@ -26,7 +27,7 @@ build-rpi4:
 
 run-qemu-a72: build-qemu-a72
 	$(QEMU) -M virt,gic-version=2 -cpu cortex-a72 -nographic \
-		-kernel $(OUT)/zapp $(QEMU_ARGS)
+		-kernel $(OUT)/zapp.img $(QEMU_ARGS)
 
 run-rpi4: build-rpi4
 	$(QEMU) -M raspi4b -nographic -no-reboot \

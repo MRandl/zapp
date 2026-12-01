@@ -7,16 +7,13 @@ use fdt::Fdt;
 
 pub struct QemuA72;
 
-const RAM_BASE: usize = 0x4000_0000;
-
 static UART_BASE: AtomicUsize = AtomicUsize::new(0);
 
 impl Board for QemuA72 {
     type Console = Pl011;
 
     fn init(dtb: usize) -> bool {
-        let addr = if dtb != 0 { dtb } else { RAM_BASE };
-        let Some(fdt) = (unsafe { Fdt::from_addr(addr) }) else {
+        let Some(fdt) = (unsafe { Fdt::from_addr(dtb) }) else {
             return false;
         };
         let Some(uart) = fdt
@@ -39,6 +36,4 @@ impl Board for QemuA72 {
         // shutdown failed / wait for hardware to shutdown -> park the core
         halt_loop()
     }
-
-    const KERNEL_LOAD_ADDR: usize = 0x4020_0000;
 }

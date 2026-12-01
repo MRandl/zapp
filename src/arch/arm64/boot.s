@@ -1,9 +1,22 @@
-.global __kernel_load_addr
-.equ __kernel_load_addr, {kernel_load_addr}
-
 .section .text._start
 .global _start
 _start:
+    b     entry
+    .word 0
+    .quad __kernel_text_offset
+    .quad __kernel_image_size
+    .quad 0
+    .quad 0
+    .quad 0
+    .quad 0
+    .ascii "ARM\x64"
+    .word 0
+
+entry:
+    adr   x1, _start
+    ldr   x2, =_start
+    cmp   x1, x2
+    b.ne  park
 
     // are we on cpu0?
     mrs   x1, mpidr_el1  // read processor affinity
