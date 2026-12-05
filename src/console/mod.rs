@@ -8,7 +8,7 @@ use core::{
 
 use fdt::Fdt;
 
-use crate::board::InitError;
+use crate::board::BoardInitError;
 use crate::drivers::{Mmio, MmioSlot};
 
 pub use driver::Console;
@@ -17,7 +17,7 @@ use driver::{DRIVERS, Driver};
 static ACTIVE: AtomicUsize = AtomicUsize::new(usize::MAX);
 static REGS: MmioSlot = MmioSlot::empty();
 
-pub fn init(fdt: &Fdt, fallback_aliases: &[&str]) -> Result<(), InitError> {
+pub fn init(fdt: &Fdt, fallback_aliases: &[&str]) -> Result<(), BoardInitError> {
     let candidates = iter::once(fdt.stdout_path())
         .chain(fallback_aliases.iter().map(|alias| fdt.alias(alias)))
         .flatten();
@@ -34,7 +34,7 @@ pub fn init(fdt: &Fdt, fallback_aliases: &[&str]) -> Result<(), InitError> {
         return Ok(());
     }
 
-    Err(InitError::MissingDevice("console"))
+    Err(BoardInitError::MissingDevice("console"))
 }
 
 struct Active {

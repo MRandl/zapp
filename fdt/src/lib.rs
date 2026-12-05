@@ -345,9 +345,18 @@ mod tests {
         let soc = fdt.find_node("/soc").expect("soc node");
         assert!(soc.property("ranges").is_some());
         assert!(soc.property("reg").is_none());
-        assert!(fdt.find_node("/").is_some_and(|root| root.is_compatible("brcm,bcm2711")));
-        assert!(fdt.find_node("").is_some_and(|root| root.is_compatible("brcm,bcm2711")));
-        assert!(fdt.find_node("/soc/").is_some_and(|node| node.property("ranges").is_some()));
+        assert!(
+            fdt.find_node("/")
+                .is_some_and(|root| root.is_compatible("brcm,bcm2711"))
+        );
+        assert!(
+            fdt.find_node("")
+                .is_some_and(|root| root.is_compatible("brcm,bcm2711"))
+        );
+        assert!(
+            fdt.find_node("/soc/")
+                .is_some_and(|node| node.property("ranges").is_some())
+        );
         assert!(fdt.find_node("/nope").is_none());
         assert!(fdt.find_node("/soc/nope").is_none());
     }

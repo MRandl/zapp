@@ -1,5 +1,5 @@
 use crate::arch::halt_loop;
-use crate::board::{Board, InitError, expect_machine, find_device, load_fdt};
+use crate::board::{Board, BoardInitError, expect_machine, find_device, load_fdt};
 use crate::console;
 use crate::drivers::MmioSlot;
 use crate::drivers::bcm2835_pm::{self, Bcm2835Pm};
@@ -11,7 +11,7 @@ const MACHINE: &str = "brcm,bcm2711";
 static PM: MmioSlot = MmioSlot::empty();
 
 impl Board for Rpi4 {
-    fn init(dtb: usize) -> Result<(), InitError> {
+    fn init(dtb: usize) -> Result<(), BoardInitError> {
         let fdt = load_fdt(dtb)?;
 
         console::init(&fdt, &["uart0"])?;

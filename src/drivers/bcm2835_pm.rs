@@ -29,6 +29,7 @@ impl Bcm2835Pm {
     pub fn watchdog_reset(&mut self) {
         self.regs.write32(WDOG, PASSWORD | WDOG_TICKS);
         let rstc = self.regs.read32(RSTC) & !RSTC_WRCFG_MASK;
-        self.regs.write32(RSTC, rstc | PASSWORD | RSTC_WRCFG_FULL_RESET);
+        self.regs
+            .write32(RSTC, rstc | PASSWORD | RSTC_WRCFG_FULL_RESET);
     }
 }

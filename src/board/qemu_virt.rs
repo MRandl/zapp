@@ -1,5 +1,5 @@
 use crate::arch::{halt_loop, psci};
-use crate::board::{Board, InitError, expect_machine, load_fdt};
+use crate::board::{Board, BoardInitError, expect_machine, load_fdt};
 use crate::console;
 
 pub struct QemuVirt;
@@ -7,14 +7,14 @@ pub struct QemuVirt;
 const MACHINE: &str = "linux,dummy-virt";
 
 impl Board for QemuVirt {
-    fn init(dtb: usize) -> Result<(), InitError> {
+    fn init(dtb: usize) -> Result<(), BoardInitError> {
         let fdt = load_fdt(dtb)?;
 
         console::init(&fdt, &[])?;
         expect_machine(&fdt, MACHINE)?;
 
         if !psci::probe(&fdt) {
-            return Err(InitError::MissingDevice("psci"));
+            return Err(BoardInitError::MissingDevice("psci"));
         }
 
         Ok(())
