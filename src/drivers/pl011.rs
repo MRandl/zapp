@@ -1,37 +1,24 @@
-use core::{fmt::Write, ptr};
+use super::Mmio;
+use crate::console::Console;
 
 const DR: usize = 0x00;
 const FR: usize = 0x18;
 const FR_TXFF: u32 = 1 << 5;
 
-pub const COMPATIBLE: &str = "arm,pl011";
-
 pub struct Pl011 {
-    base: usize,
+    regs: Mmio,
 }
 
-impl Pl011 {
-    pub const unsafe fn new(base: usize) -> Self {
-        Self { base }
+impl Console for Pl011 {
+    const COMPATIBLE: &'static [&'static str] = &["arm,pl011"];
+
+    fn new(regs: Mmio) -> Self {
+        Self { regs }
     }
 
     /// IMPORTANT: not thread safe.
     fn write_byte(&mut self, b: u8) {
-        unsafe {
-            while ptr::read_volatile((self.base + FR) as *const u32) & FR_TXFF != 0 {}
-            ptr::write_volatile((self.base + DR) as *mut u32, b as u32);
-        }
-    }
-}
-
-impl Write for Pl011 {
-    fn write_str(&mut self, s: &str) -> core::fmt::Result {
-        if self.base == 0 {
-            return Err(core::fmt::Error);
-        }
-        for b in s.bytes() {
-            self.write_byte(b);
-        }
-        Ok(())
+        while self.regs.read32(FR) & FR_TXFF != 0 {}
+        self.regs.write32(DR, b as u32);
     }
 }

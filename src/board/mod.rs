@@ -1,13 +1,11 @@
-use core::fmt::{self, Display, Write};
+use core::fmt::{self, Display};
 
 use fdt::Fdt;
 
+use crate::drivers::Mmio;
+
 pub trait Board {
-    type Console: Write;
-
     fn init(dtb: usize) -> Result<(), InitError>;
-
-    fn console() -> Self::Console;
 
     fn shutdown() -> !;
 }
@@ -41,16 +39,17 @@ fn expect_machine(fdt: &Fdt, machine: &'static str) -> Result<(), InitError> {
     }
 }
 
+#[allow(dead_code)]
 fn find_device<'a>(
     fdt: &Fdt<'a>,
     candidates: impl IntoIterator<Item = Option<&'a str>>,
     compatible: &'static str,
-) -> Result<usize, InitError> {
+) -> Result<Mmio, InitError> {
     candidates
         .into_iter()
         .flatten()
         .find(|path| fdt.is_compatible(path, compatible))
-        .and_then(|path| fdt.reg_address(path, 0))
+        .and_then(|path| Mmio::from_fdt(fdt, path))
         .ok_or(InitError::MissingDevice(compatible))
 }
 

@@ -1,4 +1,4 @@
-use core::ptr::{read_volatile, write_volatile};
+use super::Mmio;
 
 const RSTC: usize = 0x1c;
 const RSTS: usize = 0x20;
@@ -13,30 +13,22 @@ const WDOG_TICKS: u32 = 10;
 pub const COMPATIBLE: &str = "brcm,bcm2835-pm-wdt";
 
 pub struct Bcm2835Pm {
-    base: usize,
+    regs: Mmio,
 }
 
 impl Bcm2835Pm {
-    pub const unsafe fn new(base: usize) -> Self {
-        Self { base }
-    }
-
-    fn read(&self, off: usize) -> u32 {
-        unsafe { read_volatile((self.base + off) as *const u32) }
-    }
-
-    fn write(&mut self, off: usize, val: u32) {
-        unsafe { write_volatile((self.base + off) as *mut u32, val) }
+    pub const fn new(regs: Mmio) -> Self {
+        Self { regs }
     }
 
     pub fn halt_on_reset(&mut self) {
-        let rsts = self.read(RSTS);
-        self.write(RSTS, rsts | PASSWORD | RSTS_HALT);
+        let rsts = self.regs.read32(RSTS);
+        self.regs.write32(RSTS, rsts | PASSWORD | RSTS_HALT);
     }
 
     pub fn watchdog_reset(&mut self) {
-        self.write(WDOG, PASSWORD | WDOG_TICKS);
-        let rstc = self.read(RSTC) & !RSTC_WRCFG_MASK;
-        self.write(RSTC, rstc | PASSWORD | RSTC_WRCFG_FULL_RESET);
+        self.regs.write32(WDOG, PASSWORD | WDOG_TICKS);
+        let rstc = self.regs.read32(RSTC) & !RSTC_WRCFG_MASK;
+        self.regs.write32(RSTC, rstc | PASSWORD | RSTC_WRCFG_FULL_RESET);
     }
 }
