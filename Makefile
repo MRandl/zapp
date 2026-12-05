@@ -25,7 +25,7 @@ build: build-$(BOARD)
 check: $(addprefix check-,$(BOARDS)) test
 
 $(addprefix check-,$(BOARDS)): check-%:
-	cargo clippy $(CARGO_FLAGS) --features board-$* --target-dir target/$*
+	cargo clippy $(CARGO_FLAGS) --features board-$* --target-dir target/$* -- -D warnings
 
 $(addprefix build-,$(BOARDS)): build-%:
 	cargo build $(CARGO_FLAGS) --features board-$* --target-dir target/$*

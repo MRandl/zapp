@@ -8,9 +8,22 @@ const FDT_END_NODE: u32 = 2;
 const FDT_PROP: u32 = 3;
 const FDT_NOP: u32 = 4;
 
+#[derive(Clone, Copy)]
 pub struct Fdt<'a> {
     structs: &'a [u8],
     strings: &'a [u8],
+}
+
+#[derive(Clone, Copy)]
+pub struct Node<'a> {
+    fdt: Fdt<'a>,
+    props: usize,
+}
+
+struct Prop<'a> {
+    name: &'a [u8],
+    value: &'a [u8],
+    next: usize,
 }
 
 fn big_endian_32(buf: &[u8], off: usize) -> Option<u32> {
@@ -37,7 +50,10 @@ fn node_matches(name: &[u8], comp: &[u8]) -> bool {
 
 fn parent(path: &str) -> &str {
     let path = path.trim_end_matches('/');
-    path.rfind('/').map_or("", |i| &path[..i])
+    match path.rfind('/') {
+        Some(0) | None => "/",
+        Some(i) => &path[..i],
+    }
 }
 
 fn read_cells(buf: &[u8], cells: usize) -> Option<u64> {
@@ -71,6 +87,10 @@ fn translate(
 }
 
 impl<'a> Fdt<'a> {
+    /// # Safety
+    ///
+    /// `addr` must point to memory that is readable for the blob's whole `totalsize`
+    /// and stays valid and unmodified for as long as the returned `Fdt` is used.
     pub unsafe fn from_addr(addr: usize) -> Option<Self> {
         if addr == 0 || !addr.is_multiple_of(4) {
             return None;
@@ -106,7 +126,18 @@ impl<'a> Fdt<'a> {
         })
     }
 
-    pub fn property(&self, path: &str, prop: &str) -> Option<&'a [u8]> {
+    fn prop_at(&self, off: usize) -> Option<Prop<'a>> {
+        let len = big_endian_32(self.structs, off)? as usize;
+        let name_off = big_endian_32(self.structs, off + 4)? as usize;
+        let value_off = off + 8;
+        Some(Prop {
+            name: read_cstr_at_offset(self.strings, name_off)?,
+            value: self.structs.get(value_off..value_off.checked_add(len)?)?,
+            next: align4(value_off + len),
+        })
+    }
+
+    pub fn find_node(&self, path: &str) -> Option<Node<'a>> {
         let mut remaining = path.trim_start_matches('/').as_bytes();
         let mut depth = 0usize; // nodes currently open
         let mut matched = 0usize; // open nodes that lie on `path`
@@ -122,7 +153,7 @@ impl<'a> Fdt<'a> {
 
                     if depth == 0 {
                         matched = 1;
-                    } else if depth == matched && !remaining.is_empty() {
+                    } else if depth == matched {
                         let (comp, rest) = match remaining.iter().position(|&b| b == b'/') {
                             Some(i) => (&remaining[..i], &remaining[i + 1..]),
                             None => (remaining, &[][..]),
@@ -133,6 +164,13 @@ impl<'a> Fdt<'a> {
                         }
                     }
                     depth += 1;
+
+                    if depth == matched && remaining.is_empty() {
+                        return Some(Node {
+                            fdt: *self,
+                            props: off,
+                        });
+                    }
                 }
                 FDT_END_NODE => {
                     if depth == matched {
@@ -140,34 +178,24 @@ impl<'a> Fdt<'a> {
                     }
                     depth = depth.checked_sub(1)?;
                 }
-                FDT_PROP => {
-                    let len = big_endian_32(self.structs, off)? as usize;
-                    let name_off = big_endian_32(self.structs, off + 4)? as usize;
-                    let value_off = off + 8;
-                    let value = self.structs.get(value_off..value_off.checked_add(len)?)?;
-                    off = align4(value_off + len);
-
-                    if depth == matched
-                        && remaining.is_empty()
-                        && read_cstr_at_offset(self.strings, name_off)? == prop.as_bytes()
-                    {
-                        return Some(value);
-                    }
-                }
+                FDT_PROP => off = self.prop_at(off)?.next,
                 FDT_NOP => {}
                 _ => return None, // FDT_END or garbage
             }
         }
     }
 
+    pub fn property(&self, path: &str, prop: &str) -> Option<&'a [u8]> {
+        self.find_node(path)?.property(prop)
+    }
+
     pub fn property_str(&self, path: &str, prop: &str) -> Option<&'a str> {
-        let value = self.property(path, prop)?.strip_suffix(&[0])?;
-        core::str::from_utf8(value).ok()
+        self.find_node(path)?.property_str(prop)
     }
 
     pub fn is_compatible(&self, path: &str, compatible: &str) -> bool {
-        self.property(path, "compatible")
-            .is_some_and(|list| list.split(|&b| b == 0).any(|c| c == compatible.as_bytes()))
+        self.find_node(path)
+            .is_some_and(|node| node.is_compatible(compatible))
     }
 
     pub fn alias(&self, name: &str) -> Option<&'a str> {
@@ -186,33 +214,65 @@ impl<'a> Fdt<'a> {
         }
     }
 
-    fn cells(&self, path: &str) -> Option<(usize, usize)> {
-        let read = |prop, default| match self.property(path, prop) {
+    pub fn reg_address(&self, path: &str, index: usize) -> Option<usize> {
+        let reg = self.find_node(path)?.property("reg")?;
+        let mut bus_path = parent(path);
+        let mut bus = self.find_node(bus_path)?;
+        let (mut address_cells, mut size_cells) = bus.cells()?;
+        let stride = (address_cells + size_cells) * 4;
+        let mut addr = read_cells(reg.get(index.checked_mul(stride)?..)?, address_cells)?;
+
+        while bus_path != "/" {
+            let ranges = bus.property("ranges")?;
+            let up_path = parent(bus_path);
+            let up = self.find_node(up_path)?;
+            let (up_address_cells, up_size_cells) = up.cells()?;
+            if !ranges.is_empty() {
+                addr = translate(ranges, addr, address_cells, up_address_cells, size_cells)?;
+            }
+            bus_path = up_path;
+            bus = up;
+            address_cells = up_address_cells;
+            size_cells = up_size_cells;
+        }
+        usize::try_from(addr).ok()
+    }
+}
+
+impl<'a> Node<'a> {
+    pub fn property(&self, name: &str) -> Option<&'a [u8]> {
+        let mut off = self.props;
+        loop {
+            match big_endian_32(self.fdt.structs, off)? {
+                FDT_PROP => {
+                    let prop = self.fdt.prop_at(off + 4)?;
+                    if prop.name == name.as_bytes() {
+                        return Some(prop.value);
+                    }
+                    off = prop.next;
+                }
+                FDT_NOP => off += 4,
+                _ => return None,
+            }
+        }
+    }
+
+    pub fn property_str(&self, name: &str) -> Option<&'a str> {
+        let value = self.property(name)?.strip_suffix(&[0])?;
+        core::str::from_utf8(value).ok()
+    }
+
+    pub fn is_compatible(&self, compatible: &str) -> bool {
+        self.property("compatible")
+            .is_some_and(|list| list.split(|&b| b == 0).any(|c| c == compatible.as_bytes()))
+    }
+
+    fn cells(&self) -> Option<(usize, usize)> {
+        let read = |prop, default| match self.property(prop) {
             Some(value) => big_endian_32(value, 0).map(|c| c as usize),
             None => Some(default),
         };
         Some((read("#address-cells", 2)?, read("#size-cells", 1)?))
-    }
-
-    pub fn reg_address(&self, path: &str, index: usize) -> Option<usize> {
-        let reg = self.property(path, "reg")?;
-        let mut bus = parent(path);
-        let (mut child_cells, size_cells) = self.cells(bus)?;
-        let stride = (child_cells + size_cells) * 4;
-        let mut addr = read_cells(reg.get(index.checked_mul(stride)?..)?, child_cells)?;
-
-        while !bus.is_empty() {
-            let ranges = self.property(bus, "ranges")?;
-            let up = parent(bus);
-            let (parent_cells, _) = self.cells(up)?;
-            let (_, bus_size_cells) = self.cells(bus)?;
-            if !ranges.is_empty() {
-                addr = translate(ranges, addr, child_cells, parent_cells, bus_size_cells)?;
-            }
-            bus = up;
-            child_cells = parent_cells;
-        }
-        usize::try_from(addr).ok()
     }
 }
 
@@ -221,9 +281,14 @@ mod tests {
     use super::*;
 
     const RPI4: &[u8] = include_bytes!("../../dtb/bcm2711-rpi-4-b.dtb");
+    const QEMU_VIRT: &[u8] = include_bytes!("../testdata/qemu-virt.dtb");
 
     fn rpi4() -> Fdt<'static> {
         Fdt::from_bytes(RPI4).expect("rpi4 dtb should parse")
+    }
+
+    fn qemu_virt() -> Fdt<'static> {
+        Fdt::from_bytes(QEMU_VIRT).expect("qemu virt dtb should parse")
     }
 
     #[test]
@@ -275,6 +340,27 @@ mod tests {
     }
 
     #[test]
+    fn node_lookup() {
+        let fdt = rpi4();
+        let soc = fdt.find_node("/soc").expect("soc node");
+        assert!(soc.property("ranges").is_some());
+        assert!(soc.property("reg").is_none());
+        assert!(fdt.find_node("/").is_some_and(|root| root.is_compatible("brcm,bcm2711")));
+        assert!(fdt.find_node("").is_some_and(|root| root.is_compatible("brcm,bcm2711")));
+        assert!(fdt.find_node("/soc/").is_some_and(|node| node.property("ranges").is_some()));
+        assert!(fdt.find_node("/nope").is_none());
+        assert!(fdt.find_node("/soc/nope").is_none());
+    }
+
+    #[test]
+    fn node_properties_stop_at_children() {
+        let fdt = rpi4();
+        let root = fdt.find_node("/").expect("root node");
+        assert!(root.property("ranges").is_none());
+        assert!(root.property("stdout-path").is_none());
+    }
+
+    #[test]
     fn aliases_and_stdout() {
         let fdt = rpi4();
         assert_eq!(fdt.alias("uart0"), Some("/soc/serial@7e201000"));
@@ -313,6 +399,23 @@ mod tests {
     }
 
     #[test]
+    fn qemu_virt_machine() {
+        let fdt = qemu_virt();
+        assert!(fdt.is_compatible("/", "linux,dummy-virt"));
+        assert_eq!(fdt.property_str("/psci", "method"), Some("hvc"));
+        assert!(fdt.is_compatible("/psci", "arm,psci"));
+    }
+
+    #[test]
+    fn qemu_virt_console() {
+        let fdt = qemu_virt();
+        assert_eq!(fdt.stdout_path(), Some("/pl011@9000000"));
+        assert_eq!(fdt.alias("serial0"), Some("/pl011@9000000"));
+        assert!(fdt.is_compatible("/pl011@9000000", "arm,pl011"));
+        assert_eq!(fdt.reg_address("/pl011@9000000", 0), Some(0x0900_0000));
+    }
+
+    #[test]
     fn node_matching() {
         assert!(node_matches(b"serial@7e201000", b"serial@7e201000"));
         assert!(node_matches(b"serial@7e201000", b"serial"));
@@ -324,9 +427,10 @@ mod tests {
     #[test]
     fn parent_paths() {
         assert_eq!(parent("/soc/serial@7e201000"), "/soc");
-        assert_eq!(parent("/soc/"), "");
-        assert_eq!(parent("/soc"), "");
-        assert_eq!(parent("/"), "");
+        assert_eq!(parent("/soc/"), "/");
+        assert_eq!(parent("/soc"), "/");
+        assert_eq!(parent("/"), "/");
+        assert_eq!(parent(""), "/");
     }
 
     #[test]
