@@ -11,12 +11,13 @@ impl Board for QemuVirt {
         let fdt = load_fdt(dtb)?;
 
         console::init(&fdt, &[])?;
+        expect_machine(&fdt, MACHINE)?;
 
         if !psci::probe(&fdt) {
             return Err(InitError::MissingDevice("psci"));
         }
 
-        expect_machine(&fdt, MACHINE)
+        Ok(())
     }
 
     fn shutdown() -> ! {

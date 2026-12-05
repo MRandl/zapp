@@ -15,6 +15,7 @@ impl Board for Rpi4 {
         let fdt = load_fdt(dtb)?;
 
         console::init(&fdt, &["uart0"])?;
+        expect_machine(&fdt, MACHINE)?;
 
         PM.set(find_device(
             &fdt,
@@ -22,7 +23,7 @@ impl Board for Rpi4 {
             bcm2835_pm::COMPATIBLE,
         )?);
 
-        expect_machine(&fdt, MACHINE)
+        Ok(())
     }
 
     fn shutdown() -> ! {
