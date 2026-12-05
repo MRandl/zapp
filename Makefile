@@ -17,10 +17,15 @@ out = target/$(1)/$(TARGET)/$(PROFILE)
 IMG_qemu-virt := zapp.img
 IMG_rpi4     := kernel8.img
 
-.PHONY: run build test clean $(addprefix build-,$(BOARDS)) $(addprefix run-,$(BOARDS))
+.PHONY: run build check test clean $(addprefix build-,$(BOARDS)) $(addprefix run-,$(BOARDS)) \
+	$(addprefix check-,$(BOARDS))
 
 run: run-$(BOARD)
 build: build-$(BOARD)
+check: $(addprefix check-,$(BOARDS)) test
+
+$(addprefix check-,$(BOARDS)): check-%:
+	cargo clippy $(CARGO_FLAGS) --features board-$* --target-dir target/$*
 
 $(addprefix build-,$(BOARDS)): build-%:
 	cargo build $(CARGO_FLAGS) --features board-$* --target-dir target/$*
