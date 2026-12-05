@@ -5,7 +5,7 @@ QEMU_CPU  ?= cortex-a72
 
 BOARDS := qemu-virt rpi4
 TARGET := aarch64-unknown-none-softfloat
-DTB    := dtb/bcm2711-rpi-4-b.dtb
+DTB    := third_party/dtb/bcm2711-rpi-4-b.dtb
 QEMU   := qemu-system-aarch64
 HOST   := $(shell rustc -vV | sed -n 's/^host: //p')
 

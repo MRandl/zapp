@@ -280,7 +280,7 @@ impl<'a> Node<'a> {
 mod tests {
     use super::*;
 
-    const RPI4: &[u8] = include_bytes!("../../dtb/bcm2711-rpi-4-b.dtb");
+    const RPI4: &[u8] = include_bytes!("../../third_party/dtb/bcm2711-rpi-4-b.dtb");
     const QEMU_VIRT: &[u8] = include_bytes!("../testdata/qemu-virt.dtb");
 
     fn rpi4() -> Fdt<'static> {

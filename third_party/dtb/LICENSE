@@ -4,7 +4,7 @@ Third-party device tree blobs
 The files in this directory are NOT part of zapp. They are redistributed
 unmodified, alongside zapp, so the kernel can be booted under QEMU's raspi4b
 machine. zapp does not include, link or derive from them (mere aggregation,
-GPL-2.0 section 2), and zapp's own license (AGPL-3.0-or-later, see ../LICENSE)
+GPL-2.0 section 2), and zapp's own license (AGPL-3.0-or-later, see ../../LICENSE)
 does not cover them.
 
 bcm2711-rpi-4-b.dtb

@@ -19,4 +19,5 @@ Requires ```rustup>=1.29```, ```cargo>=1.100.1``` and ```qemu-system-aarch64>=10
 
 ## License
 Zapp is licensed under AGPLv3.0 or, at your option, higher versions. See the [LICENSE](LICENSE) file.
-This repository includes third-party files in the ```dtb/``` folder for the sake of facilitating Raspberry Pi-based emulation. See [their license](dtb/LICENSE). These are not part of the zapp project, they are merely redistributed here for your convenience. 
+This repository includes third-party files in the ```third_party/``` folder. They are not part of the zapp project, they are merely redistributed here for your convenience, and each subfolder comes with its own license:
+- ```third_party/dtb/```: the Raspberry Pi 4B device tree and its sources, for the sake of facilitating Raspberry Pi-based emulation. See [its license](third_party/dtb/LICENSE).
