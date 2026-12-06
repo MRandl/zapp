@@ -1,5 +1,5 @@
 use crate::hw::devicetree::Compatible;
-use crate::hw::mmio::Regs;
+use crate::hw::mmio::TypedMmio;
 
 const RSTC: usize = 0x1c;
 const RSTS: usize = 0x20;
@@ -12,7 +12,7 @@ const RSTC_WRCFG_FULL_RESET: u32 = 0x20;
 const WDOG_TICKS: u32 = 10;
 
 pub struct Bcm2835Pm {
-    regs: Regs<Self>,
+    regs: TypedMmio<Self>,
 }
 
 impl Compatible for Bcm2835Pm {
@@ -21,7 +21,7 @@ impl Compatible for Bcm2835Pm {
 }
 
 impl Bcm2835Pm {
-    pub const fn new(regs: Regs<Self>) -> Self {
+    pub const fn new(regs: TypedMmio<Self>) -> Self {
         Self { regs }
     }
 

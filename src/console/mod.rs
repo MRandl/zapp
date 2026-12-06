@@ -7,17 +7,17 @@ use core::{
 use fdt::Fdt;
 
 use crate::hw::devicetree::{self, Compatible};
-use crate::hw::mmio::{UntypedMMIO, UntypedMmioSlot, TypedMMIO};
+use crate::hw::mmio::{UntypedMmio, UntypedMmioSlot, TypedMmio};
 
 pub trait Console: Compatible + Sized {
-    fn new(regs: TypedMMIO<Self>) -> Self;
+    fn new(regs: TypedMmio<Self>) -> Self;
 
     fn write_byte(&mut self, byte: u8);
 }
 
 pub struct Driver {
-    probe: fn(&Fdt, &str) -> Option<UntypedMMIO>,
-    write: fn(UntypedMMIO, &str),
+    probe: fn(&Fdt, &str) -> Option<UntypedMmio>,
+    write: fn(UntypedMmio, &str),
 }
 
 impl Driver {
@@ -29,11 +29,11 @@ impl Driver {
     }
 }
 
-fn probe_with<C: Console>(fdt: &Fdt, path: &str) -> Option<UntypedMMIO> {
-    devicetree::probe::<C>(fdt, path).map(TypedMMIO::erase)
+fn probe_with<C: Console>(fdt: &Fdt, path: &str) -> Option<UntypedMmio> {
+    devicetree::probe::<C>(fdt, path).map(TypedMmio::erase)
 }
 
-fn write_with<C: Console>(mmio: UntypedMMIO, s: &str) {
+fn write_with<C: Console>(mmio: UntypedMmio, s: &str) {
     let Some(regs) = mmio.regs::<C>() else {
         return;
     };
@@ -68,7 +68,7 @@ pub fn init(fdt: &Fdt, drivers: &'static [Driver], fallback_aliases: &[&str]) ->
 
 struct Active {
     driver: &'static Driver,
-    regs: UntypedMMIO,
+    regs: UntypedMmio,
 }
 
 impl Write for Active {

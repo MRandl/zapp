@@ -7,41 +7,41 @@ use core::{
 use crate::hw::devicetree::Compatible;
 
 #[derive(Clone, Copy)]
-pub struct UntypedMMIO {
+pub struct UntypedMmio {
     base: usize,
     size: usize,
 }
 
-impl UntypedMMIO {
+impl UntypedMmio {
     pub unsafe fn new(base: usize, size: usize) -> Option<Self> {
         base.checked_add(size)?;
         Some(Self { base, size })
     }
 
-    pub fn regs<D: Compatible>(self) -> Option<TypedMMIO<D>> {
-        (self.size >= D::MMIO_SIZE).then_some(TypedMMIO {
+    pub fn regs<D: Compatible>(self) -> Option<TypedMmio<D>> {
+        (self.size >= D::MMIO_SIZE).then_some(TypedMmio {
             base: self.base,
             device: PhantomData,
         })
     }
 }
 
-pub struct TypedMMIO<D> {
+pub struct TypedMmio<D> {
     base: usize,
     device: PhantomData<fn() -> D>,
 }
 
-impl<D> Clone for TypedMMIO<D> {
+impl<D> Clone for TypedMmio<D> {
     fn clone(&self) -> Self {
         *self
     }
 }
 
-impl<D> Copy for TypedMMIO<D> {}
+impl<D> Copy for TypedMmio<D> {}
 
-impl<D: Compatible> TypedMMIO<D> {
-    pub fn erase(self) -> UntypedMMIO {
-        UntypedMMIO {
+impl<D: Compatible> TypedMmio<D> {
+    pub fn erase(self) -> UntypedMmio {
+        UntypedMmio {
             base: self.base,
             size: D::MMIO_SIZE,
         }
@@ -79,15 +79,15 @@ impl UntypedMmioSlot {
         }
     }
 
-    pub fn set(&self, mmio: UntypedMMIO) {
+    pub fn set(&self, mmio: UntypedMmio) {
         self.size.store(mmio.size, Ordering::Relaxed);
         self.base.store(mmio.base, Ordering::Release);
     }
 
-    pub fn get(&self) -> Option<UntypedMMIO> {
+    pub fn get(&self) -> Option<UntypedMmio> {
         match self.base.load(Ordering::Acquire) {
             0 => None,
-            base => Some(UntypedMMIO {
+            base => Some(UntypedMmio {
                 base,
                 size: self.size.load(Ordering::Relaxed),
             }),
