@@ -1,5 +1,5 @@
 // made to mimic the way QEMU does hardware emulation.
-// this is done by hand, and in good faith does not 
+// this is done by hand, and in good faith does not
 // directly copy or redistribute QEMU licensed files.
 
 /dts-v1/;
