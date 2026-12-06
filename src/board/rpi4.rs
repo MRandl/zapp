@@ -1,27 +1,27 @@
 use crate::arch::halt_loop;
 use crate::board::{Board, BoardInitError, expect_machine, find_device, load_fdt};
 use crate::console;
-use crate::drivers::MmioSlot;
-use crate::drivers::bcm2835_pm::{self, Bcm2835Pm};
+use crate::drivers::bcm2835_pm::Bcm2835Pm;
+use crate::drivers::pl011::Pl011;
+use crate::hw::mmio::MmioSlot;
 
 pub struct Rpi4;
 
 const MACHINE: &str = "brcm,bcm2711";
 
+static CONSOLES: &[console::Driver] = &[console::Driver::of::<Pl011>()];
 static PM: MmioSlot = MmioSlot::empty();
 
 impl Board for Rpi4 {
     fn init(dtb: usize) -> Result<(), BoardInitError> {
         let fdt = load_fdt(dtb)?;
 
-        console::init(&fdt, &["uart0"])?;
+        if !console::init(&fdt, CONSOLES, &["uart0"]) {
+            return Err(BoardInitError::MissingDevice("console"));
+        }
         expect_machine(&fdt, MACHINE)?;
 
-        PM.set(find_device(
-            &fdt,
-            [fdt.alias("watchdog")],
-            bcm2835_pm::COMPATIBLE,
-        )?);
+        PM.set(find_device::<Bcm2835Pm>(&fdt, [fdt.alias("watchdog")])?);
 
         Ok(())
     }

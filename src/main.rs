@@ -6,6 +6,7 @@ mod console;
 mod arch;
 mod board;
 mod drivers;
+mod hw;
 
 use core::panic::PanicInfo;
 

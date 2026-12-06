@@ -3,8 +3,6 @@ use core::{
     sync::atomic::{AtomicUsize, Ordering},
 };
 
-use fdt::Fdt;
-
 #[derive(Clone, Copy)]
 pub struct Mmio {
     base: usize,
@@ -13,12 +11,6 @@ pub struct Mmio {
 impl Mmio {
     pub const unsafe fn new(base: usize) -> Self {
         Self { base }
-    }
-
-    pub fn from_fdt(fdt: &Fdt, path: &str) -> Option<Self> {
-        fdt.reg_address(path, 0)
-            .filter(|&addr| addr != 0)
-            .map(|addr| unsafe { Self::new(addr) })
     }
 
     pub fn read32(&self, off: usize) -> u32 {

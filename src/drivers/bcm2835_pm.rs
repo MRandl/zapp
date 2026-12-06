@@ -1,4 +1,5 @@
-use super::Mmio;
+use crate::hw::devicetree::Compatible;
+use crate::hw::mmio::Mmio;
 
 const RSTC: usize = 0x1c;
 const RSTS: usize = 0x20;
@@ -10,10 +11,12 @@ const RSTC_WRCFG_MASK: u32 = 0x30;
 const RSTC_WRCFG_FULL_RESET: u32 = 0x20;
 const WDOG_TICKS: u32 = 10;
 
-pub const COMPATIBLE: &str = "brcm,bcm2835-pm-wdt";
-
 pub struct Bcm2835Pm {
     regs: Mmio,
+}
+
+impl Compatible for Bcm2835Pm {
+    const COMPATIBLE: &'static [&'static str] = &["brcm,bcm2835-pm-wdt"];
 }
 
 impl Bcm2835Pm {

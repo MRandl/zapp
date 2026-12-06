@@ -1,5 +1,6 @@
-use super::Mmio;
 use crate::console::Console;
+use crate::hw::devicetree::Compatible;
+use crate::hw::mmio::Mmio;
 
 const DR: usize = 0x00;
 const FR: usize = 0x18;
@@ -9,9 +10,11 @@ pub struct Pl011 {
     regs: Mmio,
 }
 
-impl Console for Pl011 {
+impl Compatible for Pl011 {
     const COMPATIBLE: &'static [&'static str] = &["arm,pl011"];
+}
 
+impl Console for Pl011 {
     fn new(regs: Mmio) -> Self {
         Self { regs }
     }
