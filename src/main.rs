@@ -17,6 +17,7 @@ use crate::{arch::halt_loop, board::Board};
 
 #[unsafe(no_mangle)]
 pub extern "C" fn kmain(dtb: usize) -> ! {
+    arch::exceptions::init();
     if let Err(err) = board::Current::init(dtb) {
         kprintln!("zapp: board init failed: {err}");
         board::Current::shutdown();

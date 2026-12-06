@@ -1,3 +1,4 @@
+pub mod exceptions;
 #[cfg(feature = "psci")]
 pub mod psci;
 
