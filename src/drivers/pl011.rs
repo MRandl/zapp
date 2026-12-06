@@ -12,6 +12,7 @@ pub struct Pl011 {
 
 impl Compatible for Pl011 {
     const COMPATIBLE: &'static [&'static str] = &["arm,pl011"];
+    const MMIO_SIZE: usize = FR + 4;
 }
 
 impl Console for Pl011 {

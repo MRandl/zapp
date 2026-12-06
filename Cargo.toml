@@ -25,7 +25,7 @@ driver-pl011 = []
 driver-bcm2835-pm = []
 
 [dependencies]
-fdt = { path = "fdt" }
+fdt = { path = "crates/fdt" }
 
 [workspace]
-members = ["fdt"]
+members = ["crates/fdt"]

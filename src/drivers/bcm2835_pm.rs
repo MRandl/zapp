@@ -17,6 +17,7 @@ pub struct Bcm2835Pm {
 
 impl Compatible for Bcm2835Pm {
     const COMPATIBLE: &'static [&'static str] = &["brcm,bcm2835-pm-wdt"];
+    const MMIO_SIZE: usize = WDOG + 4;
 }
 
 impl Bcm2835Pm {

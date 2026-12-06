@@ -1,8 +1,9 @@
 use crate::arch::halt_loop;
-use crate::board::{Board, BoardInitError, expect_machine, find_device, load_fdt};
+use crate::board::{Board, BoardInitError, expect_machine, load_fdt};
 use crate::console;
 use crate::drivers::bcm2835_pm::Bcm2835Pm;
 use crate::drivers::pl011::Pl011;
+use crate::hw::devicetree;
 use crate::hw::mmio::MmioSlot;
 
 pub struct Rpi4;
@@ -21,7 +22,9 @@ impl Board for Rpi4 {
         }
         expect_machine(&fdt, MACHINE)?;
 
-        PM.set(find_device::<Bcm2835Pm>(&fdt, [fdt.alias("watchdog")])?);
+        let pm = devicetree::find::<Bcm2835Pm>(&fdt, [fdt.alias("watchdog")])
+            .ok_or(BoardInitError::MissingDevice("watchdog"))?;
+        PM.set(pm);
 
         Ok(())
     }
