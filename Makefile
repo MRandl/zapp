@@ -39,8 +39,13 @@ run-rpi4: build-rpi4
 	$(QEMU) -M raspi4b -nographic -no-reboot \
 		-kernel $(call out,rpi4)/$(IMG_rpi4) -dtb $(DTB) $(QEMU_ARGS)
 
-test:
+TEST_DTBS := crates/fdt/testdata/qemu-virt.dtb
+
+test: $(TEST_DTBS)
 	cargo test -p fdt --target $(HOST)
+
+crates/fdt/testdata/%.dtb: crates/fdt/testdata/%.dts
+	dtc -I dts -O dtb -o $@ $<
 
 clean:
 	cargo clean
