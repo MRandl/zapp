@@ -24,7 +24,7 @@ impl Board for Rpi4 {
 
         let pm = devicetree::find::<Bcm2835Pm>(&fdt, [fdt.alias("watchdog")])
             .ok_or(BoardInitError::MissingDevice("watchdog"))?;
-        PM.set(pm);
+        PM.set(pm.erase());
 
         Ok(())
     }

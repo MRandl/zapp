@@ -40,6 +40,13 @@ impl<D> Clone for Regs<D> {
 impl<D> Copy for Regs<D> {}
 
 impl<D: Compatible> Regs<D> {
+    pub fn erase(self) -> Mmio {
+        Mmio {
+            base: self.base,
+            size: D::MMIO_SIZE,
+        }
+    }
+
     pub fn read32<const OFF: usize>(&self) -> u32 {
         unsafe { read_volatile(self.address::<OFF, u32>() as *const u32) }
     }

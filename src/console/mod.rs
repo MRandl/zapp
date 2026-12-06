@@ -16,27 +16,21 @@ pub trait Console: Compatible + Sized {
 }
 
 pub struct Driver {
-    compatible: &'static [&'static str],
-    mmio_size: usize,
+    probe: fn(&Fdt, &str) -> Option<Mmio>,
     write: fn(Mmio, &str),
 }
 
 impl Driver {
     pub const fn of<C: Console>() -> Self {
         Self {
-            compatible: C::COMPATIBLE,
-            mmio_size: C::MMIO_SIZE,
+            probe: probe_with::<C>,
             write: write_with::<C>,
         }
     }
+}
 
-    fn probe(&self, fdt: &Fdt, path: &str) -> Option<Mmio> {
-        if devicetree::matches(fdt, path, self.compatible) {
-            devicetree::mmio(fdt, path, self.mmio_size)
-        } else {
-            None
-        }
-    }
+fn probe_with<C: Console>(fdt: &Fdt, path: &str) -> Option<Mmio> {
+    devicetree::probe::<C>(fdt, path).map(Regs::erase)
 }
 
 fn write_with<C: Console>(mmio: Mmio, s: &str) {
@@ -60,7 +54,7 @@ pub fn init(fdt: &Fdt, drivers: &'static [Driver], fallback_aliases: &[&str]) ->
     for path in candidates {
         let Some((driver, regs)) = drivers
             .iter()
-            .find_map(|d| d.probe(fdt, path).map(|regs| (d, regs)))
+            .find_map(|d| (d.probe)(fdt, path).map(|regs| (d, regs)))
         else {
             continue;
         };
