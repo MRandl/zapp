@@ -37,8 +37,8 @@ fn big_endian_32(buf: &[u8], off: usize) -> Option<u32> {
     Some(u32::from_be_bytes(bytes.try_into().ok()?))
 }
 
-fn align4(n: usize) -> usize {
-    (n + 3) & !3
+fn align4(n: usize) -> Option<usize> {
+    Some(n.checked_add(3)? & !3)
 }
 
 /// bytes up to (not including) the first NUL starting at `off`.
@@ -83,8 +83,8 @@ fn translate(
     }
     ranges.chunks_exact(stride).find_map(|entry| {
         let child = read_cells(entry, child_cells)?;
-        let parent = read_cells(&entry[child_cells * 4..], parent_cells)?;
-        let size = read_cells(&entry[(child_cells + parent_cells) * 4..], size_cells)?;
+        let parent = read_cells(entry.get(child_cells * 4..)?, parent_cells)?;
+        let size = read_cells(entry.get((child_cells + parent_cells) * 4..)?, size_cells)?;
         let offset = addr.checked_sub(child)?;
         (offset < size)
             .then(|| parent.checked_add(offset))
@@ -109,6 +109,7 @@ impl<'a> Fdt<'a> {
         if total < HEADER_LEN {
             return None;
         }
+        addr.checked_add(total)?;
         let blob = unsafe { core::slice::from_raw_parts(addr as *const u8, total) };
         Self::from_bytes(blob)
     }
@@ -134,12 +135,13 @@ impl<'a> Fdt<'a> {
 
     fn prop_at(&self, off: usize) -> Option<Prop<'a>> {
         let len = big_endian_32(self.structs, off)? as usize;
-        let name_off = big_endian_32(self.structs, off + 4)? as usize;
-        let value_off = off + 8;
+        let name_off = big_endian_32(self.structs, off.checked_add(4)?)? as usize;
+        let value_off = off.checked_add(8)?;
+        let value_end = value_off.checked_add(len)?;
         Some(Prop {
             name: read_cstr_at_offset(self.strings, name_off)?,
-            value: self.structs.get(value_off..value_off.checked_add(len)?)?,
-            next: align4(value_off + len),
+            value: self.structs.get(value_off..value_end)?,
+            next: align4(value_end)?,
         })
     }
 
@@ -151,11 +153,11 @@ impl<'a> Fdt<'a> {
 
         loop {
             let token = big_endian_32(self.structs, off)?;
-            off += 4;
+            off = off.checked_add(4)?;
             match token {
                 FDT_BEGIN_NODE => {
                     let name = read_cstr_at_offset(self.structs, off)?;
-                    off = align4(off + name.len() + 1);
+                    off = align4(off.checked_add(name.len() + 1)?)?;
 
                     if depth == 0 {
                         matched = 1;
@@ -263,13 +265,13 @@ impl<'a> Node<'a> {
         loop {
             match big_endian_32(self.fdt.structs, off)? {
                 FDT_PROP => {
-                    let prop = self.fdt.prop_at(off + 4)?;
+                    let prop = self.fdt.prop_at(off.checked_add(4)?)?;
                     if prop.name == name.as_bytes() {
                         return Some(prop.value);
                     }
                     off = prop.next;
                 }
-                FDT_NOP => off += 4,
+                FDT_NOP => off = off.checked_add(4)?,
                 _ => return None,
             }
         }
@@ -287,7 +289,9 @@ impl<'a> Node<'a> {
 
     fn cells(&self) -> Option<(usize, usize)> {
         let read = |prop, default| match self.property(prop) {
-            Some(value) => big_endian_32(value, 0).map(|c| c as usize),
+            Some(value) => big_endian_32(value, 0)
+                .map(|c| c as usize)
+                .filter(|&c| c <= 2),
             None => Some(default),
         };
         Some((read("#address-cells", 2)?, read("#size-cells", 1)?))

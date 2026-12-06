@@ -7,10 +7,10 @@ use core::{
 use fdt::Fdt;
 
 use crate::hw::devicetree::{self, Compatible};
-use crate::hw::mmio::{Mmio, MmioSlot};
+use crate::hw::mmio::{Mmio, MmioSlot, Regs};
 
-pub trait Console: Compatible {
-    fn new(regs: Mmio) -> Self;
+pub trait Console: Compatible + Sized {
+    fn new(regs: Regs<Self>) -> Self;
 
     fn write_byte(&mut self, byte: u8);
 }
@@ -39,7 +39,10 @@ impl Driver {
     }
 }
 
-fn write_with<C: Console>(regs: Mmio, s: &str) {
+fn write_with<C: Console>(mmio: Mmio, s: &str) {
+    let Some(regs) = mmio.regs::<C>() else {
+        return;
+    };
     let mut console = C::new(regs);
     for byte in s.bytes() {
         console.write_byte(byte);

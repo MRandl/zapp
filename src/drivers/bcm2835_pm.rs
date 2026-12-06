@@ -1,5 +1,5 @@
 use crate::hw::devicetree::Compatible;
-use crate::hw::mmio::Mmio;
+use crate::hw::mmio::Regs;
 
 const RSTC: usize = 0x1c;
 const RSTS: usize = 0x20;
@@ -12,7 +12,7 @@ const RSTC_WRCFG_FULL_RESET: u32 = 0x20;
 const WDOG_TICKS: u32 = 10;
 
 pub struct Bcm2835Pm {
-    regs: Mmio,
+    regs: Regs<Self>,
 }
 
 impl Compatible for Bcm2835Pm {
@@ -21,19 +21,19 @@ impl Compatible for Bcm2835Pm {
 }
 
 impl Bcm2835Pm {
-    pub const fn new(regs: Mmio) -> Self {
+    pub const fn new(regs: Regs<Self>) -> Self {
         Self { regs }
     }
 
     pub fn halt_on_reset(&mut self) {
-        let rsts = self.regs.read32(RSTS);
-        self.regs.write32(RSTS, rsts | PASSWORD | RSTS_HALT);
+        let rsts = self.regs.read32::<RSTS>();
+        self.regs.write32::<RSTS>(rsts | PASSWORD | RSTS_HALT);
     }
 
     pub fn watchdog_reset(&mut self) {
-        self.regs.write32(WDOG, PASSWORD | WDOG_TICKS);
-        let rstc = self.regs.read32(RSTC) & !RSTC_WRCFG_MASK;
+        self.regs.write32::<WDOG>(PASSWORD | WDOG_TICKS);
+        let rstc = self.regs.read32::<RSTC>() & !RSTC_WRCFG_MASK;
         self.regs
-            .write32(RSTC, rstc | PASSWORD | RSTC_WRCFG_FULL_RESET);
+            .write32::<RSTC>(rstc | PASSWORD | RSTC_WRCFG_FULL_RESET);
     }
 }

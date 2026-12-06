@@ -18,7 +18,7 @@ pub fn matches(fdt: &Fdt, path: &str, compatible: &[&str]) -> bool {
 pub fn mmio(fdt: &Fdt, path: &str, min_size: usize) -> Option<Mmio> {
     fdt.reg(path, 0)
         .filter(|reg| reg.address != 0 && reg.size >= min_size)
-        .map(|reg| unsafe { Mmio::new(reg.address, reg.size) })
+        .and_then(|reg| unsafe { Mmio::new(reg.address, reg.size) })
 }
 
 #[allow(dead_code)]

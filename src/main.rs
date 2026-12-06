@@ -8,7 +8,10 @@ mod board;
 mod drivers;
 mod hw;
 
-use core::panic::PanicInfo;
+use core::{
+    panic::PanicInfo,
+    sync::atomic::{AtomicBool, Ordering},
+};
 
 use crate::{arch::halt_loop, board::Board};
 
@@ -27,6 +30,9 @@ pub extern "C" fn kmain(dtb: usize) -> ! {
 
 #[panic_handler]
 fn panic(info: &PanicInfo) -> ! {
-    kprintln!("PANIC: {info}");
+    static PANICKING: AtomicBool = AtomicBool::new(false);
+    if !PANICKING.swap(true, Ordering::Relaxed) {
+        kprintln!("PANIC: {info}");
+    }
     halt_loop()
 }

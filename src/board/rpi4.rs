@@ -4,7 +4,7 @@ use crate::console;
 use crate::drivers::bcm2835_pm::Bcm2835Pm;
 use crate::drivers::pl011::Pl011;
 use crate::hw::devicetree;
-use crate::hw::mmio::MmioSlot;
+use crate::hw::mmio::{Mmio, MmioSlot};
 
 pub struct Rpi4;
 
@@ -30,7 +30,7 @@ impl Board for Rpi4 {
     }
 
     fn shutdown() -> ! {
-        if let Some(regs) = PM.get() {
+        if let Some(regs) = PM.get().and_then(Mmio::regs) {
             let mut pm = Bcm2835Pm::new(regs);
             pm.halt_on_reset();
             pm.watchdog_reset();
