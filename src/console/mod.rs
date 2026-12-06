@@ -7,7 +7,7 @@ use core::{
 use fdt::Fdt;
 
 use crate::hw::devicetree::{self, MmioDevice};
-use crate::hw::mmio::{UntypedMmio, UntypedMmioSlot, TypedMmio};
+use crate::hw::mmio::{TypedMmio, UntypedMmio, UntypedMmioSlot};
 
 pub trait Console: MmioDevice + Sized {
     fn new(regs: TypedMmio<Self>) -> Self;

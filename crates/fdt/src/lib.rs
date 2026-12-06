@@ -436,15 +436,24 @@ mod tests {
         let fdt = rpi4();
         assert_eq!(
             fdt.reg("/soc/serial@7e201000", 0),
-            Some(Reg { address: 0xfe20_1000, size: 0x200 })
+            Some(Reg {
+                address: 0xfe20_1000,
+                size: 0x200
+            })
         );
         assert_eq!(
             fdt.reg("/soc/watchdog@7e100000", 0),
-            Some(Reg { address: 0xfe10_0000, size: 0x114 })
+            Some(Reg {
+                address: 0xfe10_0000,
+                size: 0x114
+            })
         );
         assert_eq!(
             qemu_virt().reg("/pl011@9000000", 0),
-            Some(Reg { address: 0x0900_0000, size: 0x1000 })
+            Some(Reg {
+                address: 0x0900_0000,
+                size: 0x1000
+            })
         );
     }
 

@@ -1,6 +1,6 @@
 use fdt::Fdt;
 
-use crate::hw::mmio::{UntypedMmio, TypedMmio};
+use crate::hw::mmio::{TypedMmio, UntypedMmio};
 
 pub trait MmioDevice {
     const COMPATIBLE: &'static [&'static str];
