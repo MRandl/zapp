@@ -1,13 +1,13 @@
 use crate::console::Console;
 use crate::hw::devicetree::Compatible;
-use crate::hw::mmio::Regs;
+use crate::hw::mmio::TypedMMIO;
 
 const DR: usize = 0x00;
 const FR: usize = 0x18;
 const FR_TXFF: u32 = 1 << 5;
 
 pub struct Pl011 {
-    regs: Regs<Self>,
+    regs: TypedMMIO<Self>,
 }
 
 impl Compatible for Pl011 {
@@ -16,7 +16,7 @@ impl Compatible for Pl011 {
 }
 
 impl Console for Pl011 {
-    fn new(regs: Regs<Self>) -> Self {
+    fn new(regs: TypedMMIO<Self>) -> Self {
         Self { regs }
     }
 

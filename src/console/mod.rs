@@ -7,17 +7,17 @@ use core::{
 use fdt::Fdt;
 
 use crate::hw::devicetree::{self, Compatible};
-use crate::hw::mmio::{Mmio, MmioSlot, Regs};
+use crate::hw::mmio::{UntypedMMIO, UntypedMmioSlot, TypedMMIO};
 
 pub trait Console: Compatible + Sized {
-    fn new(regs: Regs<Self>) -> Self;
+    fn new(regs: TypedMMIO<Self>) -> Self;
 
     fn write_byte(&mut self, byte: u8);
 }
 
 pub struct Driver {
-    probe: fn(&Fdt, &str) -> Option<Mmio>,
-    write: fn(Mmio, &str),
+    probe: fn(&Fdt, &str) -> Option<UntypedMMIO>,
+    write: fn(UntypedMMIO, &str),
 }
 
 impl Driver {
@@ -29,11 +29,11 @@ impl Driver {
     }
 }
 
-fn probe_with<C: Console>(fdt: &Fdt, path: &str) -> Option<Mmio> {
-    devicetree::probe::<C>(fdt, path).map(Regs::erase)
+fn probe_with<C: Console>(fdt: &Fdt, path: &str) -> Option<UntypedMMIO> {
+    devicetree::probe::<C>(fdt, path).map(TypedMMIO::erase)
 }
 
-fn write_with<C: Console>(mmio: Mmio, s: &str) {
+fn write_with<C: Console>(mmio: UntypedMMIO, s: &str) {
     let Some(regs) = mmio.regs::<C>() else {
         return;
     };
@@ -44,7 +44,7 @@ fn write_with<C: Console>(mmio: Mmio, s: &str) {
 }
 
 static ACTIVE: AtomicPtr<Driver> = AtomicPtr::new(ptr::null_mut());
-static REGS: MmioSlot = MmioSlot::empty();
+static REGS: UntypedMmioSlot = UntypedMmioSlot::empty();
 
 pub fn init(fdt: &Fdt, drivers: &'static [Driver], fallback_aliases: &[&str]) -> bool {
     let candidates = iter::once(fdt.stdout_path())
@@ -68,7 +68,7 @@ pub fn init(fdt: &Fdt, drivers: &'static [Driver], fallback_aliases: &[&str]) ->
 
 struct Active {
     driver: &'static Driver,
-    regs: Mmio,
+    regs: UntypedMMIO,
 }
 
 impl Write for Active {
