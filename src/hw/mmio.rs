@@ -4,7 +4,7 @@ use core::{
     sync::atomic::{AtomicUsize, Ordering},
 };
 
-use crate::hw::devicetree::Compatible;
+use crate::hw::devicetree::MmioDevice;
 
 #[derive(Clone, Copy)]
 pub struct UntypedMmio {
@@ -18,7 +18,7 @@ impl UntypedMmio {
         Some(Self { base, size })
     }
 
-    pub fn regs<D: Compatible>(self) -> Option<TypedMmio<D>> {
+    pub fn regs<D: MmioDevice>(self) -> Option<TypedMmio<D>> {
         (self.size >= D::MMIO_SIZE).then_some(TypedMmio {
             base: self.base,
             device: PhantomData,
@@ -39,7 +39,7 @@ impl<D> Clone for TypedMmio<D> {
 
 impl<D> Copy for TypedMmio<D> {}
 
-impl<D: Compatible> TypedMmio<D> {
+impl<D: MmioDevice> TypedMmio<D> {
     pub fn erase(self) -> UntypedMmio {
         UntypedMmio {
             base: self.base,

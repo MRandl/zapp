@@ -6,10 +6,10 @@ use core::{
 
 use fdt::Fdt;
 
-use crate::hw::devicetree::{self, Compatible};
+use crate::hw::devicetree::{self, MmioDevice};
 use crate::hw::mmio::{UntypedMmio, UntypedMmioSlot, TypedMmio};
 
-pub trait Console: Compatible + Sized {
+pub trait Console: MmioDevice + Sized {
     fn new(regs: TypedMmio<Self>) -> Self;
 
     fn write_byte(&mut self, byte: u8);

@@ -1,7 +1,5 @@
 use fdt::Fdt;
 
-use crate::hw::devicetree;
-
 mod board_init_error;
 pub use board_init_error::BoardInitError;
 
@@ -21,7 +19,7 @@ pub trait Board {
 }
 
 fn load_fdt(dtb: usize) -> Result<Fdt<'static>, BoardInitError> {
-    devicetree::load(dtb).ok_or(BoardInitError::NoDeviceTree(dtb))
+    unsafe { Fdt::from_addr(dtb) }.ok_or(BoardInitError::NoDeviceTree(dtb))
 }
 
 fn expect_machine(fdt: &Fdt, machine: &'static str) -> Result<(), BoardInitError> {

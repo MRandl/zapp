@@ -1,0 +1,35 @@
+// made to mimic the way QEMU does hardware emulation.
+// this is done by hand, and in good faith does not 
+// directly copy or redistribute QEMU licensed files.
+
+/dts-v1/;
+
+/ {
+	#address-cells = <2>;
+	#size-cells = <2>;
+	compatible = "linux,dummy-virt";
+	model = "zapp test virt";
+
+	aliases {
+		serial0 = "/pl011@9000000";
+	};
+
+	chosen {
+		stdout-path = "/pl011@9000000";
+	};
+
+	memory@40000000 {
+		device_type = "memory";
+		reg = <0x0 0x40000000 0x0 0x8000000>;
+	};
+
+	psci {
+		compatible = "arm,psci-0.2", "arm,psci";
+		method = "hvc";
+	};
+
+	pl011@9000000 {
+		compatible = "arm,pl011", "arm,primecell";
+		reg = <0x0 0x9000000 0x0 0x1000>;
+	};
+};

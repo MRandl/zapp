@@ -1,5 +1,5 @@
 use crate::console::Console;
-use crate::hw::devicetree::Compatible;
+use crate::hw::devicetree::MmioDevice;
 use crate::hw::mmio::TypedMmio;
 
 const DR: usize = 0x00;
@@ -10,7 +10,7 @@ pub struct Pl011 {
     regs: TypedMmio<Self>,
 }
 
-impl Compatible for Pl011 {
+impl MmioDevice for Pl011 {
     const COMPATIBLE: &'static [&'static str] = &["arm,pl011"];
     const MMIO_SIZE: usize = FR + 4;
 }

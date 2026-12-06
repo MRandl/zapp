@@ -301,12 +301,19 @@ impl<'a> Node<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::LazyLock;
 
-    const RPI4: &[u8] = include_bytes!("../../../third_party/dtb/bcm2711-rpi-4-b.dtb");
+    const RPI4_PATH: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../third_party/dtb/bcm2711-rpi-4-b.dtb"
+    );
+    static RPI4: LazyLock<Vec<u8>> = LazyLock::new(|| {
+        std::fs::read(RPI4_PATH).unwrap_or_else(|e| panic!("cannot read {RPI4_PATH}: {e}"))
+    });
     const QEMU_VIRT: &[u8] = include_bytes!("../testdata/qemu-virt.dtb");
 
     fn rpi4() -> Fdt<'static> {
-        Fdt::from_bytes(RPI4).expect("rpi4 dtb should parse")
+        Fdt::from_bytes(&RPI4).expect("rpi4 dtb should parse")
     }
 
     fn qemu_virt() -> Fdt<'static> {

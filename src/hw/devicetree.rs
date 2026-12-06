@@ -2,16 +2,12 @@ use fdt::Fdt;
 
 use crate::hw::mmio::{UntypedMmio, TypedMmio};
 
-pub trait Compatible {
+pub trait MmioDevice {
     const COMPATIBLE: &'static [&'static str];
     const MMIO_SIZE: usize;
 }
 
-pub fn load(dtb: usize) -> Option<Fdt<'static>> {
-    unsafe { Fdt::from_addr(dtb) }
-}
-
-pub fn probe<D: Compatible>(fdt: &Fdt, path: &str) -> Option<TypedMmio<D>> {
+pub fn probe<D: MmioDevice>(fdt: &Fdt, path: &str) -> Option<TypedMmio<D>> {
     if !D::COMPATIBLE.iter().any(|c| fdt.is_compatible(path, c)) {
         return None;
     }
@@ -20,7 +16,7 @@ pub fn probe<D: Compatible>(fdt: &Fdt, path: &str) -> Option<TypedMmio<D>> {
 }
 
 #[allow(dead_code)]
-pub fn find<'a, D: Compatible>(
+pub fn find<'a, D: MmioDevice>(
     fdt: &Fdt<'a>,
     candidates: impl IntoIterator<Item = Option<&'a str>>,
 ) -> Option<TypedMmio<D>> {

@@ -1,4 +1,4 @@
-use crate::hw::devicetree::Compatible;
+use crate::hw::devicetree::MmioDevice;
 use crate::hw::mmio::TypedMmio;
 
 const RSTC: usize = 0x1c;
@@ -15,7 +15,7 @@ pub struct Bcm2835Pm {
     regs: TypedMmio<Self>,
 }
 
-impl Compatible for Bcm2835Pm {
+impl MmioDevice for Bcm2835Pm {
     const COMPATIBLE: &'static [&'static str] = &["brcm,bcm2835-pm-wdt"];
     const MMIO_SIZE: usize = WDOG + 4;
 }
