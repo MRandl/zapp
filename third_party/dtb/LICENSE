@@ -3,7 +3,7 @@ Third-party device tree blobs
 
 The files in this directory are NOT part of zapp. They are redistributed
 unmodified, alongside zapp, so the kernel can be booted under QEMU's raspi4b
-machine. zapp does not include, link or derive from them (mere aggregation,
+and raspi3b machines. zapp does not include, link or derive from them (mere aggregation,
 GPL-2.0 section 2), and zapp's own license (AGPL-3.0-or-later, see ../../LICENSE)
 does not cover them.
 
@@ -19,6 +19,20 @@ bcm2711-rpi-4-b.dtb
             commit 9b488bc7a1e9b61713082f3e6c4361988d62f77b
             (as recorded in the firmware repo's extra/git_hash)
             file   arch/arm/boot/dts/broadcom/bcm2711-rpi-4-b.dts
+
+bcm2710-rpi-zero-2-w.dtb
+------------------------
+
+  Origin:   https://github.com/raspberrypi/firmware
+            same commit as above
+            file   boot/bcm2710-rpi-zero-2-w.dtb
+            (git blob 42764e3d8b817b84e0e09dd350c51b7e61b64f7f)
+
+  Built from: https://github.com/raspberrypi/linux
+            same commit as above
+            file   arch/arm/boot/dts/broadcom/bcm2710-rpi-zero-2-w.dts
+
+Both blobs share the following terms.
 
   License:  SPDX-License-Identifier: GPL-2.0-only
 
@@ -51,6 +65,8 @@ To rebuild (requires cpp and dtc), from src/:
   cpp -nostdinc -undef -D__DTS__ -x assembler-with-cpp -I include \
       arch/arm/boot/dts/broadcom/bcm2711-rpi-4-b.dts \
     | dtc -@ -I dts -O dtb -o bcm2711-rpi-4-b.dtb -
+
+and likewise with bcm2710-rpi-zero-2-w.dts.
 
 This software comes with ABSOLUTELY NO WARRANTY; see section 11 of the
 GPL-2.0 text in src/LICENSES/preferred/GPL-2.0.
