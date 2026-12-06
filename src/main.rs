@@ -17,16 +17,26 @@ use crate::{arch::halt_loop, board::Board};
 
 #[unsafe(no_mangle)]
 pub extern "C" fn kmain(dtb: usize) -> ! {
-    arch::exceptions::init();
-    if let Err(err) = board::Current::init(dtb) {
-        kprintln!("zapp: board init failed: {err}");
-        board::Current::shutdown();
-    }
-    kprintln!("zapp: read the device tree blob successfully!");
-    kprintln!("zapp: hello from EL1, we cooking so much!");
-    kprintln!("zapp: sayonara, shutting down");
+    arch::exceptions::init(report_exception);
+    let fdt = match board::Current::init(dtb) {
+        Ok(fdt) => fdt,
+        Err(err) => {
+            kprintln!("zapp: board init failed: {err}");
+            board::Current::shutdown();
+        }
+    };
+    kprintln!(
+        "zapp: booted on {}",
+        fdt.property_str("/", "model").unwrap_or("an unknown board")
+    );
+    kprintln!("zapp: hello from EL1, we cooking so much!");    kprintln!("zapp: sayonara, shutting down");
 
     board::Current::shutdown();
+}
+
+fn report_exception(info: &arch::exceptions::ExceptionInfo) -> ! {
+    kprintln!("EXCEPTION: {info}");
+    halt_loop()
 }
 
 #[panic_handler]

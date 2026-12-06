@@ -1,3 +1,5 @@
+use fdt::Fdt;
+
 use crate::arch::halt_loop;
 use crate::board::{Board, BoardInitError, expect_machine, load_fdt};
 use crate::console;
@@ -14,7 +16,7 @@ static CONSOLES: &[console::Driver] = &[console::Driver::of::<Pl011>()];
 static PM: UntypedMmioSlot = UntypedMmioSlot::empty();
 
 impl Board for Rpi4 {
-    fn init(dtb: usize) -> Result<(), BoardInitError> {
+    fn init(dtb: usize) -> Result<Fdt<'static>, BoardInitError> {
         let fdt = load_fdt(dtb)?;
 
         if !console::init(&fdt, CONSOLES, &["uart0"]) {
@@ -26,7 +28,7 @@ impl Board for Rpi4 {
             .ok_or(BoardInitError::MissingDevice("watchdog"))?;
         PM.set(pm.erase());
 
-        Ok(())
+        Ok(fdt)
     }
 
     fn shutdown() -> ! {

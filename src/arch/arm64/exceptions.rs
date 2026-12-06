@@ -1,6 +1,7 @@
 use core::{
     arch::{asm, global_asm},
-    sync::atomic::{AtomicBool, Ordering},
+    fmt, ptr,
+    sync::atomic::{AtomicBool, AtomicPtr, Ordering},
 };
 
 use super::halt_loop;
@@ -41,7 +42,12 @@ unsafe extern "C" {
     static exception_vectors: [u8; 2048];
 }
 
-pub fn init() {
+pub type Report = fn(&ExceptionInfo) -> !;
+
+static REPORT: AtomicPtr<()> = AtomicPtr::new(ptr::null_mut());
+
+pub fn init(report: Report) {
+    REPORT.store(report as *mut (), Ordering::Release);
     let vectors = &raw const exception_vectors as u64;
     unsafe {
         asm!(
@@ -60,6 +66,25 @@ const ORIGINS: [&str; 4] = [
     "lower EL, AArch32",
 ];
 const KINDS: [&str; 4] = ["synchronous", "IRQ", "FIQ", "SError"];
+
+pub struct ExceptionInfo {
+    pub kind: &'static str,
+    pub origin: &'static str,
+    pub esr: u64,
+    pub elr: u64,
+    pub far: u64,
+    pub spsr: u64,
+}
+
+impl fmt::Display for ExceptionInfo {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        writeln!(f, "unhandled {} from {}", self.kind, self.origin)?;
+        writeln!(f, "  esr  {:#018x} (ec {:#04x})", self.esr, self.esr >> 26)?;
+        writeln!(f, "  elr  {:#018x}", self.elr)?;
+        writeln!(f, "  far  {:#018x}", self.far)?;
+        write!(f, "  spsr {:#018x}", self.spsr)
+    }
+}
 
 extern "C" fn unhandled_exception(index: u64) -> ! {
     static HANDLING: AtomicBool = AtomicBool::new(false);
@@ -83,14 +108,19 @@ extern "C" fn unhandled_exception(index: u64) -> ! {
     };
 
     let index = index as usize & 0xf;
-    kprintln!(
-        "EXCEPTION: unhandled {} from {}",
-        KINDS[index % 4],
-        ORIGINS[index / 4]
-    );
-    kprintln!("  esr  {esr:#018x} (ec {:#04x})", esr >> 26);
-    kprintln!("  elr  {elr:#018x}");
-    kprintln!("  far  {far:#018x}");
-    kprintln!("  spsr {spsr:#018x}");
-    halt_loop()
+    let info = ExceptionInfo {
+        kind: KINDS[index % 4],
+        origin: ORIGINS[index / 4],
+        esr,
+        elr,
+        far,
+        spsr,
+    };
+
+    let report = REPORT.load(Ordering::Acquire);
+    if report.is_null() {
+        halt_loop();
+    }
+    let report: Report = unsafe { core::mem::transmute::<*mut (), Report>(report) };
+    report(&info)
 }

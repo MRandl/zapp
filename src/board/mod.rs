@@ -14,7 +14,7 @@ pub use qemu_virt::QemuVirt as Current;
 pub use rpi4::Rpi4 as Current;
 
 pub trait Board {
-    fn init(dtb_ptr: usize) -> Result<(), BoardInitError>;
+    fn init(dtb_ptr: usize) -> Result<Fdt<'static>, BoardInitError>;
     fn shutdown() -> !;
 }
 

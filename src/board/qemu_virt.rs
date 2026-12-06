@@ -1,3 +1,5 @@
+use fdt::Fdt;
+
 use crate::arch::{halt_loop, psci};
 use crate::board::{Board, BoardInitError, expect_machine, load_fdt};
 use crate::console;
@@ -10,7 +12,7 @@ const MACHINE: &str = "linux,dummy-virt";
 static CONSOLES: &[console::Driver] = &[console::Driver::of::<Pl011>()];
 
 impl Board for QemuVirt {
-    fn init(dtb: usize) -> Result<(), BoardInitError> {
+    fn init(dtb: usize) -> Result<Fdt<'static>, BoardInitError> {
         let fdt = load_fdt(dtb)?;
 
         if !console::init(&fdt, CONSOLES, &[]) {
@@ -22,7 +24,7 @@ impl Board for QemuVirt {
             return Err(BoardInitError::MissingDevice("psci"));
         }
 
-        Ok(())
+        Ok(fdt)
     }
 
     fn shutdown() -> ! {

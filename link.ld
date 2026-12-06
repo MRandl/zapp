@@ -8,7 +8,7 @@ SECTIONS {
   .text __kernel_load_addr : { KEEP(*(.text._start)) *(.text*) } > RAM
   .rodata : { *(.rodata*) } > RAM
   .data   : { *(.data*) } > RAM
-  .bss (NOLOAD) : ALIGN(16) {
+  .bss (NOLOAD) : ALIGN(64) {
     __bss_start = .;
     *(.bss*) *(COMMON)
     . = ALIGN(16);
