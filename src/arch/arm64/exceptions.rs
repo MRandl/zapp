@@ -126,6 +126,10 @@ const ORIGINS: [&str; 4] = [
 ];
 const KINDS: [&str; 4] = ["synchronous", "IRQ", "FIQ", "SError"];
 
+const KIND_IRQ: usize = 1;
+const ORIGIN_CURRENT_SPX: usize = 1;
+const ORIGIN_LOWER_AARCH64: usize = 2;
+
 pub struct ExceptionInfo {
     pub kind: &'static str,
     pub origin: &'static str,
@@ -148,6 +152,11 @@ impl fmt::Display for ExceptionInfo {
 extern "C" fn handle_exception(index: u64, frame: &mut TrapFrame) {
     let index = index as usize & 0xf;
     let (kind, origin) = (index % 4, index / 4);
+
+    if kind == KIND_IRQ && matches!(origin, ORIGIN_CURRENT_SPX | ORIGIN_LOWER_AARCH64) {
+        crate::irq::dispatch();
+        return;
+    }
 
     unhandled(kind, origin, frame)
 }

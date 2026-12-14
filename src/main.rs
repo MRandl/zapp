@@ -7,6 +7,8 @@ mod arch;
 mod board;
 mod drivers;
 mod hw;
+mod irq;
+mod sync;
 
 use core::{
     panic::PanicInfo,
