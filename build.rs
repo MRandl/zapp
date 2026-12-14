@@ -16,7 +16,8 @@ fn main() {
         ),
     };
 
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let manifest_dir = env::var("CARGO_MANIFEST_DIR").unwrap();
+    let root = Path::new(&manifest_dir);
     let out_dir = env::var("OUT_DIR").unwrap();
     let script = root.join("link.ld");
     let board_script = root.join("src/board").join(format!("{board}.ld"));

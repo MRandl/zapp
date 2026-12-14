@@ -9,6 +9,7 @@
 	#size-cells = <2>;
 	compatible = "linux,dummy-virt";
 	model = "zapp test virt";
+	interrupt-parent = <&gic>;
 
 	aliases {
 		serial0 = "/pl011@9000000";
@@ -31,5 +32,19 @@
 	pl011@9000000 {
 		compatible = "arm,pl011", "arm,primecell";
 		reg = <0x0 0x9000000 0x0 0x1000>;
+		interrupts = <0 1 4>;
+	};
+
+	gic: intc@8000000 {
+		compatible = "arm,cortex-a15-gic";
+		reg = <0x0 0x8000000 0x0 0x10000>, <0x0 0x8010000 0x0 0x10000>;
+		interrupt-controller;
+		#interrupt-cells = <3>;
+	};
+
+	timer {
+		compatible = "arm,armv8-timer", "arm,armv7-timer";
+		interrupts = <1 13 0x104>, <1 14 0x104>, <1 11 0x104>, <1 10 0x104>;
+		always-on;
 	};
 };
