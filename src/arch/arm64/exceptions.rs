@@ -1,18 +1,31 @@
 use core::{
     arch::{asm, global_asm},
-    fmt, ptr,
+    fmt, mem, ptr,
     sync::atomic::{AtomicBool, AtomicPtr, Ordering},
 };
 
 use super::halt_loop;
+
+#[repr(C)]
+pub struct TrapFrame {
+    pub x: [u64; 31],
+    pub elr: u64,
+    pub spsr: u64,
+    _pad: u64,
+}
+
+const FRAME_SIZE: usize = mem::size_of::<TrapFrame>();
+const _: () = assert!(FRAME_SIZE == 272 && FRAME_SIZE.is_multiple_of(16));
 
 global_asm!(
     r#"
 .section .text.vectors, "ax"
 .macro vector_entry index
     .balign 0x80
+    sub   sp, sp, #{frame}
+    stp   x0, x1, [sp, #0]
     mov   x0, #\index
-    b     {handler}
+    b     exception_common
 .endm
 
 .balign 2048
@@ -34,8 +47,54 @@ exception_vectors:
     vector_entry 13
     vector_entry 14
     vector_entry 15
+
+exception_common:
+    stp   x2, x3, [sp, #16]
+    stp   x4, x5, [sp, #32]
+    stp   x6, x7, [sp, #48]
+    stp   x8, x9, [sp, #64]
+    stp   x10, x11, [sp, #80]
+    stp   x12, x13, [sp, #96]
+    stp   x14, x15, [sp, #112]
+    stp   x16, x17, [sp, #128]
+    stp   x18, x19, [sp, #144]
+    stp   x20, x21, [sp, #160]
+    stp   x22, x23, [sp, #176]
+    stp   x24, x25, [sp, #192]
+    stp   x26, x27, [sp, #208]
+    stp   x28, x29, [sp, #224]
+    mrs   x1, elr_el1
+    stp   x30, x1, [sp, #240]
+    mrs   x1, spsr_el1
+    str   x1, [sp, #256]
+
+    mov   x1, sp
+    bl    {handler}
+
+    ldr   x1, [sp, #256]
+    msr   spsr_el1, x1
+    ldp   x30, x1, [sp, #240]
+    msr   elr_el1, x1
+    ldp   x28, x29, [sp, #224]
+    ldp   x26, x27, [sp, #208]
+    ldp   x24, x25, [sp, #192]
+    ldp   x22, x23, [sp, #176]
+    ldp   x20, x21, [sp, #160]
+    ldp   x18, x19, [sp, #144]
+    ldp   x16, x17, [sp, #128]
+    ldp   x14, x15, [sp, #112]
+    ldp   x12, x13, [sp, #96]
+    ldp   x10, x11, [sp, #80]
+    ldp   x8, x9, [sp, #64]
+    ldp   x6, x7, [sp, #48]
+    ldp   x4, x5, [sp, #32]
+    ldp   x2, x3, [sp, #16]
+    ldp   x0, x1, [sp, #0]
+    add   sp, sp, #{frame}
+    eret
 "#,
-    handler = sym unhandled_exception,
+    frame = const FRAME_SIZE,
+    handler = sym handle_exception,
 );
 
 unsafe extern "C" {
@@ -86,35 +145,37 @@ impl fmt::Display for ExceptionInfo {
     }
 }
 
-extern "C" fn unhandled_exception(index: u64) -> ! {
+extern "C" fn handle_exception(index: u64, frame: &mut TrapFrame) {
+    let index = index as usize & 0xf;
+    let (kind, origin) = (index % 4, index / 4);
+
+    unhandled(kind, origin, frame)
+}
+
+fn unhandled(kind: usize, origin: usize, frame: &TrapFrame) -> ! {
     static HANDLING: AtomicBool = AtomicBool::new(false);
     if HANDLING.swap(true, Ordering::Relaxed) {
         halt_loop();
     }
 
-    let (esr, elr, far, spsr): (u64, u64, u64, u64);
+    let (esr, far): (u64, u64);
     unsafe {
         asm!(
             "mrs {esr}, esr_el1",
-            "mrs {elr}, elr_el1",
             "mrs {far}, far_el1",
-            "mrs {spsr}, spsr_el1",
             esr = out(reg) esr,
-            elr = out(reg) elr,
             far = out(reg) far,
-            spsr = out(reg) spsr,
             options(nomem, nostack, preserves_flags),
         )
     };
 
-    let index = index as usize & 0xf;
     let info = ExceptionInfo {
-        kind: KINDS[index % 4],
-        origin: ORIGINS[index / 4],
+        kind: KINDS[kind],
+        origin: ORIGINS[origin],
         esr,
-        elr,
+        elr: frame.elr,
         far,
-        spsr,
+        spsr: frame.spsr,
     };
 
     let report = REPORT.load(Ordering::Acquire);
