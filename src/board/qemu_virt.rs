@@ -1,4 +1,4 @@
-use crate::arch::{halt_loop, psci};
+use crate::arch::{arm64::psci, halt_loop};
 use crate::board::{
     Board, BoardInitError, Platform, expect_machine, install_irq, load_fdt, model, timer_irq,
 };

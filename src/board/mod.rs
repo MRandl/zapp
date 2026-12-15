@@ -1,6 +1,6 @@
 use fdt::Fdt;
 
-use crate::arch;
+use crate::arch::arm64;
 use crate::hw::devicetree::InterruptParent;
 use crate::irq::{self, Controller, Line};
 use crate::sync::Once;
@@ -57,7 +57,7 @@ fn install_irq<C: Controller + InterruptParent>(
 }
 
 fn timer_irq(fdt: &Fdt, parent: &impl InterruptParent) -> Result<Line, BoardInitError> {
-    arch::timer::fdt_interrupt(fdt)
+    arm64::timer::fdt_interrupt(fdt)
         .and_then(|spec| parent.translate(&spec))
         .ok_or(BoardInitError::MissingDevice("timer interrupt"))
 }
