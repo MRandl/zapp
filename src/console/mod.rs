@@ -34,7 +34,7 @@ fn probe_with<C: Console>(fdt: &Fdt, path: &str) -> Option<UntypedMmio> {
 }
 
 fn write_with<C: Console>(mmio: UntypedMmio, s: &str) {
-    let Some(regs) = mmio.regs::<C>() else {
+    let Some(regs) = mmio.identify::<C>() else {
         return;
     };
     let mut console = C::new(regs);

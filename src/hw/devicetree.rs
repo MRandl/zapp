@@ -21,7 +21,7 @@ pub fn probe_reg<D: MmioDevice>(fdt: &Fdt, path: &str, index: usize) -> Option<T
         return None;
     }
     let reg = fdt.reg(path, index).filter(|reg| reg.address != 0)?;
-    unsafe { UntypedMmio::new(reg.address, reg.size) }?.regs()
+    unsafe { UntypedMmio::new(reg.address, reg.size) }?.identify()
 }
 
 pub fn find_compatible<D: MmioDevice>(fdt: &Fdt) -> Option<NodePath> {

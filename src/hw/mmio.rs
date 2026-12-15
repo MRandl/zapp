@@ -17,7 +17,7 @@ impl UntypedMmio {
         Some(Self { base, size })
     }
 
-    pub fn regs<D: MmioDevice>(self) -> Option<TypedMmio<D>> {
+    pub fn identify<D: MmioDevice>(self) -> Option<TypedMmio<D>> {
         (self.size >= D::MMIO_SIZE).then_some(TypedMmio {
             base: self.base,
             device: PhantomData,
