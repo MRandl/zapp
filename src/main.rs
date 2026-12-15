@@ -9,6 +9,7 @@ mod drivers;
 mod hw;
 mod irq;
 mod sync;
+mod time;
 
 use core::{
     panic::PanicInfo,
@@ -17,22 +18,41 @@ use core::{
 
 use crate::{arch::halt_loop, board::Board};
 
+const TICK_HZ: u64 = 4;
+const DEMO_TICKS: u64 = 10;
+
 #[unsafe(no_mangle)]
 pub extern "C" fn kmain(dtb: usize) -> ! {
     arch::exceptions::init(report_exception);
-    let fdt = match board::Current::init(dtb) {
-        Ok(fdt) => fdt,
+    let platform = match board::Current::init(dtb) {
+        Ok(platform) => platform,
         Err(err) => {
             kprintln!("zapp: board init failed: {err}");
             board::Current::shutdown();
         }
     };
-    kprintln!(
-        "zapp: booted on {}",
-        fdt.property_str("/", "model").unwrap_or("an unknown board")
-    );
-    kprintln!("zapp: hello from EL1, we cooking so much!");    kprintln!("zapp: sayonara, shutting down");
+    kprintln!("zapp: booted on {}", platform.model);
+    kprintln!("zapp: hello from EL1, we cooking so much!");
 
+    if let Err(err) = time::start_periodic(platform.timer_irq, TICK_HZ) {
+        kprintln!("zapp: timer init failed: {err}");
+        board::Current::shutdown();
+    }
+    arch::enable_interrupts();
+
+    let mut seen: u64 = 0;
+    while seen < DEMO_TICKS {
+        arch::wait_for_interrupt();
+        let now = time::ticks();
+        if now != seen {
+            seen = now;
+            kprintln!("zapp: woken up by timer tick {seen}");
+        }
+    }
+
+    arch::disable_interrupts();
+    time::stop();
+    kprintln!("zapp: sayonara, shutting down");
     board::Current::shutdown();
 }
 

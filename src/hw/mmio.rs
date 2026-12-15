@@ -55,6 +55,25 @@ impl<D: MmioDevice> TypedMmio<D> {
         unsafe { write_volatile(self.address::<OFF, u32>() as *mut u32, val) }
     }
 
+    pub fn read32_at<const OFF: usize, const LEN: usize>(&self, index: usize) -> u32 {
+        unsafe { read_volatile(self.address_at::<OFF, LEN, u32>(index) as *const u32) }
+    }
+
+    pub fn write32_at<const OFF: usize, const LEN: usize>(&self, index: usize, val: u32) {
+        unsafe { write_volatile(self.address_at::<OFF, LEN, u32>(index) as *mut u32, val) }
+    }
+
+    fn address_at<const OFF: usize, const LEN: usize, T>(&self, index: usize) -> usize {
+        const {
+            assert!(
+                OFF.is_multiple_of(size_of::<T>()) && OFF + LEN * size_of::<T>() <= D::MMIO_SIZE,
+                "mmio: register array misaligned or outside the device's MMIO_SIZE",
+            )
+        };
+        assert!(index < LEN, "mmio: register array index out of bounds");
+        self.base + OFF + index * size_of::<T>()
+    }
+
     fn address<const OFF: usize, T>(&self) -> usize {
         const {
             assert!(

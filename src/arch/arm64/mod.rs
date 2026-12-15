@@ -1,6 +1,7 @@
 pub mod exceptions;
 #[cfg(feature = "psci")]
 pub mod psci;
+pub mod timer;
 
 use core::arch::{asm, global_asm};
 
@@ -11,4 +12,16 @@ pub fn halt_loop() -> ! {
     loop {
         unsafe { asm!("wfe", options(nomem, nostack)) };
     }
+}
+
+pub fn enable_interrupts() {
+    unsafe { asm!("msr daifclr, #2", options(nostack)) };
+}
+
+pub fn disable_interrupts() {
+    unsafe { asm!("msr daifset, #2", options(nostack)) };
+}
+
+pub fn wait_for_interrupt() {
+    unsafe { asm!("wfi", options(nostack, preserves_flags)) };
 }
