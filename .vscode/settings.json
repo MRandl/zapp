@@ -1,6 +1,0 @@
-{
-    "rust-analyzer.check.allTargets": false,
-    "rust-analyzer.cargo.noDefaultFeatures": true,
-    "rust-analyzer.cargo.features": ["board-rpi4"],
-    "rust-analyzer.cargo.targetDir": true
-}
