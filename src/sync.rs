@@ -1,8 +1,11 @@
 use core::{
     cell::UnsafeCell,
+    hint::spin_loop,
     mem::MaybeUninit,
     sync::atomic::{AtomicU8, Ordering},
 };
+
+use crate::arch::without_interrupts;
 
 const EMPTY: u8 = 0;
 const WRITING: u8 = 1;
@@ -24,16 +27,24 @@ impl<T> Once<T> {
     }
 
     pub fn set(&self, value: T) -> Result<&T, T> {
-        if self
-            .state
-            .compare_exchange(EMPTY, WRITING, Ordering::Acquire, Ordering::Relaxed)
-            .is_err()
-        {
-            return Err(value);
+        let result = without_interrupts(|| {
+            if self
+                .state
+                .compare_exchange(EMPTY, WRITING, Ordering::Acquire, Ordering::Relaxed)
+                .is_err()
+            {
+                return Err(value);
+            }
+            let value = unsafe { &*(*self.value.get()).write(value) };
+            self.state.store(READY, Ordering::Release);
+            Ok(value)
+        });
+        if result.is_err() {
+            while self.state.load(Ordering::Acquire) != READY {
+                spin_loop();
+            }
         }
-        let value = unsafe { (*self.value.get()).write(value) };
-        self.state.store(READY, Ordering::Release);
-        Ok(value)
+        result
     }
 
     pub fn get(&self) -> Option<&T> {
