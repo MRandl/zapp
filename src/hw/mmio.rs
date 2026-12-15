@@ -1,7 +1,6 @@
 use core::{
     marker::PhantomData,
     ptr::{read_volatile, write_volatile},
-    sync::atomic::{AtomicUsize, Ordering},
 };
 
 use crate::hw::devicetree::MmioDevice;
@@ -82,34 +81,5 @@ impl<D: MmioDevice> TypedMmio<D> {
             )
         };
         self.base + OFF
-    }
-}
-
-pub struct UntypedMmioSlot {
-    base: AtomicUsize,
-    size: AtomicUsize,
-}
-
-impl UntypedMmioSlot {
-    pub const fn empty() -> Self {
-        Self {
-            base: AtomicUsize::new(0),
-            size: AtomicUsize::new(0),
-        }
-    }
-
-    pub fn set(&self, mmio: UntypedMmio) {
-        self.size.store(mmio.size, Ordering::Relaxed);
-        self.base.store(mmio.base, Ordering::Release);
-    }
-
-    pub fn get(&self) -> Option<UntypedMmio> {
-        match self.base.load(Ordering::Acquire) {
-            0 => None,
-            base => Some(UntypedMmio {
-                base,
-                size: self.size.load(Ordering::Relaxed),
-            }),
-        }
     }
 }

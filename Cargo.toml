@@ -17,12 +17,13 @@ bench = false
 
 [features]
 default = ["board-qemu-virt"]
-board-qemu-virt = ["psci", "driver-pl011"]
-board-rpi4 = ["driver-pl011", "driver-bcm2835-pm"]
+board-qemu-virt = ["psci", "driver-pl011", "driver-gic400"]
+board-rpi4 = ["driver-pl011", "driver-bcm2835-pm", "driver-gic400"]
 
 psci = []
 driver-pl011 = []
 driver-bcm2835-pm = []
+driver-gic400 = []
 
 [dependencies]
 fdt = { path = "crates/fdt" }

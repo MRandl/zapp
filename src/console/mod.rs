@@ -1,13 +1,13 @@
 use core::{
     fmt::{self, Write},
-    iter, ptr,
-    sync::atomic::{AtomicPtr, Ordering},
+    iter,
 };
 
 use fdt::Fdt;
 
 use crate::hw::devicetree::{self, MmioDevice};
-use crate::hw::mmio::{TypedMmio, UntypedMmio, UntypedMmioSlot};
+use crate::hw::mmio::{TypedMmio, UntypedMmio};
+use crate::sync::Once;
 
 pub trait Console: MmioDevice + Sized {
     fn new(regs: TypedMmio<Self>) -> Self;
@@ -43,8 +43,7 @@ fn write_with<C: Console>(mmio: UntypedMmio, s: &str) {
     }
 }
 
-static ACTIVE: AtomicPtr<Driver> = AtomicPtr::new(ptr::null_mut());
-static REGS: UntypedMmioSlot = UntypedMmioSlot::empty();
+static ACTIVE: Once<Active> = Once::new();
 
 pub fn init(fdt: &Fdt, drivers: &'static [Driver], fallback_aliases: &[&str]) -> bool {
     let candidates = iter::once(fdt.stdout_path())
@@ -58,14 +57,13 @@ pub fn init(fdt: &Fdt, drivers: &'static [Driver], fallback_aliases: &[&str]) ->
         else {
             continue;
         };
-        REGS.set(regs);
-        ACTIVE.store(ptr::from_ref(driver).cast_mut(), Ordering::Release);
-        return true;
+        return ACTIVE.set(Active { driver, regs }).is_ok();
     }
 
     false
 }
 
+#[derive(Clone, Copy)]
 struct Active {
     driver: &'static Driver,
     regs: UntypedMmio,
@@ -78,14 +76,8 @@ impl Write for Active {
     }
 }
 
-fn active() -> Option<Active> {
-    let driver = unsafe { ACTIVE.load(Ordering::Acquire).as_ref() }?;
-    let regs = REGS.get()?;
-    Some(Active { driver, regs })
-}
-
 pub fn print(args: fmt::Arguments) {
-    if let Some(mut console) = active() {
+    if let Some(mut console) = ACTIVE.get().copied() {
         let _ = console.write_fmt(args);
     }
 }

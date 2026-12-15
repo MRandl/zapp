@@ -1,20 +1,17 @@
-use core::{
-    arch::asm,
-    sync::atomic::{AtomicU8, Ordering},
-};
+use core::arch::asm;
 
 use fdt::Fdt;
 
-#[derive(Clone, Copy)]
-#[repr(u8)]
+use crate::sync::Once;
+
 enum Conduit {
-    Smc = 1,
-    Hvc = 2,
+    Smc,
+    Hvc,
 }
 
 const PSCI_SYSTEM_OFF: u64 = 0x8400_0008;
 
-static PSCI_CONDUIT: AtomicU8 = AtomicU8::new(0);
+static PSCI_CONDUIT: Once<Conduit> = Once::new();
 
 pub fn probe(fdt: &Fdt) -> bool {
     let conduit = match fdt.property_str("/psci", "method") {
@@ -22,18 +19,19 @@ pub fn probe(fdt: &Fdt) -> bool {
         Some("hvc") => Conduit::Hvc,
         _ => return false,
     };
-    PSCI_CONDUIT.store(conduit as u8, Ordering::Relaxed);
-    true
+    PSCI_CONDUIT.set(conduit).is_ok()
 }
 
 pub fn system_off() {
-    const SMC: u8 = Conduit::Smc as u8;
-    const HVC: u8 = Conduit::Hvc as u8;
     unsafe {
-        match PSCI_CONDUIT.load(Ordering::Relaxed) {
-            SMC => asm!("smc #0", inout("x0") PSCI_SYSTEM_OFF => _, clobber_abi("C")),
-            HVC => asm!("hvc #0", inout("x0") PSCI_SYSTEM_OFF => _, clobber_abi("C")),
-            _ => {}
+        match PSCI_CONDUIT.get() {
+            Some(Conduit::Smc) => {
+                asm!("smc #0", inout("x0") PSCI_SYSTEM_OFF => _, clobber_abi("C"))
+            }
+            Some(Conduit::Hvc) => {
+                asm!("hvc #0", inout("x0") PSCI_SYSTEM_OFF => _, clobber_abi("C"))
+            }
+            None => {}
         }
     }
 }

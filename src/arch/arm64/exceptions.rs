@@ -1,10 +1,11 @@
 use core::{
     arch::{asm, global_asm},
-    fmt, mem, ptr,
-    sync::atomic::{AtomicBool, AtomicPtr, Ordering},
+    fmt, mem,
+    sync::atomic::{AtomicBool, Ordering},
 };
 
 use super::halt_loop;
+use crate::sync::Once;
 
 #[repr(C)]
 pub struct TrapFrame {
@@ -103,10 +104,10 @@ unsafe extern "C" {
 
 pub type Report = fn(&ExceptionInfo) -> !;
 
-static REPORT: AtomicPtr<()> = AtomicPtr::new(ptr::null_mut());
+static REPORT: Once<Report> = Once::new();
 
 pub fn init(report: Report) {
-    REPORT.store(report as *mut (), Ordering::Release);
+    let _ = REPORT.set(report);
     let vectors = &raw const exception_vectors as u64;
     unsafe {
         asm!(
@@ -187,10 +188,8 @@ fn unhandled(kind: usize, origin: usize, frame: &TrapFrame) -> ! {
         spsr: frame.spsr,
     };
 
-    let report = REPORT.load(Ordering::Acquire);
-    if report.is_null() {
+    let Some(report) = REPORT.get() else {
         halt_loop();
-    }
-    let report: Report = unsafe { core::mem::transmute::<*mut (), Report>(report) };
+    };
     report(&info)
 }
