@@ -11,7 +11,7 @@ pub struct QemuVirt;
 
 const MACHINE: &str = "linux,dummy-virt";
 
-static CONSOLES: &[console::Driver] = &[console::Driver::of::<Pl011>()];
+static CONSOLES: &[console::Driver] = &[console::Driver::for_device::<Pl011>()];
 static GIC: Once<Gic400> = Once::new();
 
 impl Board for QemuVirt {

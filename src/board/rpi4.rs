@@ -14,7 +14,7 @@ pub struct Rpi4;
 
 const MACHINE: &str = "brcm,bcm2711";
 
-static CONSOLES: &[console::Driver] = &[console::Driver::of::<Pl011>()];
+static CONSOLES: &[console::Driver] = &[console::Driver::for_device::<Pl011>()];
 static PM: Once<TypedMmio<Bcm2835Pm>> = Once::new();
 static GIC: Once<Gic400> = Once::new();
 

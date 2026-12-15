@@ -21,7 +21,7 @@ pub struct Driver {
 }
 
 impl Driver {
-    pub const fn of<C: Console>() -> Self {
+    pub const fn for_device<C: Console>() -> Self {
         Self {
             probe: probe_with::<C>,
             write: write_with::<C>,
